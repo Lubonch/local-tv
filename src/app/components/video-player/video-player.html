@@ -4,6 +4,7 @@
      (mousemove)="onMouseMove()"
      (mouseenter)="onMouseEnter()"
      (mouseleave)="onMouseLeave()"
+     (pointerdown)="onContainerPointerDown($event)"
      (click)="onContainerClick($event)"
      (focusin)="onFocusIn($event)"
      (focusout)="onFocusOut()"
@@ -42,7 +43,7 @@
     </div>
   }
 
-  @if (showControls) {
+  @if (showControls && !error) {
     <div class="top-scrim" aria-hidden="true"></div>
 
     <div class="controls-overlay">
@@ -73,14 +74,14 @@
     </div>
   }
 
-  @if (showControls && currentVideo) {
+  @if (showControls && currentVideo && !error) {
     <app-video-info-overlay
       [videoName]="currentVideo.name"
       [showInfo]="showControls">
     </app-video-info-overlay>
   }
 
-  @if (showControls && currentVideo) {
+  @if (showControls && currentVideo && !error) {
     <app-video-progress-bar
       [currentTime]="currentTime"
       [duration]="duration"
@@ -100,5 +101,5 @@
     </div>
   }
 
-  <app-overlay [controlsVisible]="showControls"></app-overlay>
+  <app-overlay [controlsVisible]="showControls && !error"></app-overlay>
 </div>

@@ -38,6 +38,8 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
   private controlsHideDelay: number = 2500;
   private isProgressDragging: boolean = false;
   private hasFocusWithin: boolean = false;
+  private pointerDownShowedControls: boolean = false;
+  private lastMoveShowTime: number = 0;
   private errorAutoSkipTimeout: any;
   private errorAutoSkipDelay: number = 4000;
 
@@ -125,9 +127,19 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
     this.clearErrorAutoSkip();
     const previousVideo = this.playlistService.getPreviousVideo();
     if (previousVideo) {
+      if (this.currentVideoUrl) {
+        URL.revokeObjectURL(this.currentVideoUrl);
+      }
+
       this.currentVideo = previousVideo;
+      this.currentVideoUrl = URL.createObjectURL(previousVideo.file);
       this.error = null;
+      this.isLoading = true;
+      this.currentTime = 0;
+      this.duration = 0;
+
       this.showChannelBannerFor(previousVideo.name);
+      this.preloadNextVideo();
       this.cdr.markForCheck();
     }
   }
@@ -140,6 +152,8 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
     this.logger.error('Error cargando video:', this.currentVideo?.name);
     this.errorCount++;
     this.isLoading = false;
+    this.hideControlsNow();
+    this.hideChannelBanner();
 
     if (this.errorCount >= this.maxConsecutiveErrors) {
       this.error = 'Demasiados errores consecutivos. Verificá que los archivos sean videos válidos.';
@@ -249,12 +263,24 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   onKeyPress(event: KeyboardEvent): void {
-    this.showControlsTemporarily();
-
     const video = this.videoElement?.nativeElement;
     if (!video) return;
 
     this.clearErrorAutoSkip();
+
+    if (event.shiftKey && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
+      event.preventDefault();
+      this.hideControlsNow();
+      this.hideChannelBanner();
+      if (event.key === 'ArrowRight') {
+        this.loadNextVideo();
+      } else {
+        this.loadPreviousVideo();
+      }
+      return;
+    }
+
+    this.showControlsTemporarily();
 
     switch(event.key) {
       case ' ':
@@ -262,22 +288,12 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
         this.togglePlayPause();
         break;
       case 'ArrowRight':
-        if (event.shiftKey) {
-          event.preventDefault();
-          this.loadNextVideo();
-        } else {
-          event.preventDefault();
-          this.seek(5);
-        }
+        event.preventDefault();
+        this.seek(5);
         break;
       case 'ArrowLeft':
-        if (event.shiftKey) {
-          event.preventDefault();
-          this.loadPreviousVideo();
-        } else {
-          event.preventDefault();
-          this.seek(-5);
-        }
+        event.preventDefault();
+        this.seek(-5);
         break;
       case 'ArrowUp':
         event.preventDefault();
@@ -340,7 +356,17 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
     }
   }
 
+  private isInteractiveTarget(target: HTMLElement | null): boolean {
+    return !!target && !!target.closest(
+      'button, input, app-volume-control, app-video-progress-bar, .progress-container, .progress-bar, .signal-actions'
+    );
+  }
+
   onMouseMove(): void {
+    if (this.error) return;
+    if (!this.showControls) {
+      this.lastMoveShowTime = Date.now();
+    }
     this.showControlsTemporarily();
   }
 
@@ -352,21 +378,40 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
     this.scheduleHideControls();
   }
 
-  onContainerClick(event: MouseEvent): void {
+  onContainerPointerDown(event: PointerEvent): void {
+    if (this.error) return;
     const target = event.target as HTMLElement | null;
-    if (
-      target &&
-      target.closest(
-        'button, input, app-volume-control, app-video-progress-bar, .progress-container, .progress-bar, .signal-actions'
-      )
-    ) {
+    if (this.isInteractiveTarget(target)) {
+      return;
+    }
+    const shownByRecentMove =
+      this.lastMoveShowTime > 0 && Date.now() - this.lastMoveShowTime < 500;
+    this.pointerDownShowedControls = !this.showControls || shownByRecentMove;
+    if (!this.showControls) {
+      this.showControlsTemporarily();
+    } else if (!shownByRecentMove) {
+      this.scheduleHideControls();
+    }
+  }
+
+  onContainerClick(event: MouseEvent): void {
+    if (this.error) return;
+    const target = event.target as HTMLElement | null;
+    if (this.isInteractiveTarget(target)) {
       return;
     }
 
-    if (this.showControls) {
-      this.hideControlsNow();
-    } else {
+    const shownByRecentMove =
+      this.lastMoveShowTime > 0 && Date.now() - this.lastMoveShowTime < 500;
+    const shouldShow =
+      this.pointerDownShowedControls || shownByRecentMove || !this.showControls;
+    this.pointerDownShowedControls = false;
+    this.lastMoveShowTime = 0;
+
+    if (shouldShow) {
       this.showControlsTemporarily();
+    } else {
+      this.hideControlsNow();
     }
     this.clearErrorAutoSkip();
     this.hideChannelBanner();
@@ -389,6 +434,10 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   onFocusIn(event: FocusEvent): void {
+    if (this.error) {
+      this.hasFocusWithin = this.isRealControlFocus(event.target);
+      return;
+    }
     this.hasFocusWithin = this.isRealControlFocus(event.target);
     this.showControls = true;
     if (this.hideControlsTimeout) {
@@ -427,6 +476,7 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   private showControlsTemporarily(): void {
+    if (this.error) return;
     this.showControls = true;
     this.scheduleHideControls();
     this.hideChannelBanner();

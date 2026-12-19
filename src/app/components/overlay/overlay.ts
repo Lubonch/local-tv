@@ -74,32 +74,41 @@ export class OverlayComponent implements OnInit, OnDestroy {
     return null;
   }
 
+  get hasValidWeather(): boolean {
+    return (
+      !!this.weatherData &&
+      !this.weatherData.isFallback &&
+      typeof this.weatherData.temperature === 'number' &&
+      isFinite(this.weatherData.temperature)
+    );
+  }
+
   get hasFallbackTemperature(): boolean {
-    return !this.weatherData || this.weatherData.temperature === 999;
+    return !this.hasValidWeather;
   }
 
   get temperatureNumber(): string | null {
-    if (this.hasFallbackTemperature || !this.weatherData) {
+    if (!this.hasValidWeather || !this.weatherData) {
       return null;
     }
     return this.weatherData.temperature.toFixed(1);
   }
 
   get temperatureText(): string {
-    if (this.weatherData && this.weatherData.temperature === 999) {
+    if (!this.hasValidWeather || !this.weatherData) {
+      return '--°';
+    }
+    if (this.weatherData.temperature === 999) {
       return '🔥 999°';
     }
-    if (this.temperatureNumber) {
-      return `${this.temperatureNumber}°`;
-    }
-    return '--°';
+    return `${this.weatherData.temperature.toFixed(1)}°`;
   }
 
   get showWeatherIcon(): boolean {
     return (
-      !!this.weatherData &&
-      this.weatherData.temperature !== 999 &&
-      this.weatherData.weatherCode >= 0
+      this.hasValidWeather &&
+      this.weatherData!.temperature !== 999 &&
+      this.weatherData!.weatherCode >= 0
     );
   }
 
@@ -112,7 +121,7 @@ export class OverlayComponent implements OnInit, OnDestroy {
   }
 
   get tooltipText(): string | null {
-    if (!this.weatherData || this.weatherData.temperature === 999) {
+    if (!this.hasValidWeather || !this.weatherData || this.weatherData.temperature === 999) {
       return null;
     }
 
