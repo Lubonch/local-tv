@@ -19,7 +19,8 @@
        [attr.aria-valuetext]="currentTimeFormatted + ' de ' + durationFormatted"
        (click)="onProgressBarClick($event)"
        (mousedown)="onProgressBarMouseDown($event)"
-       (mouseenter)="onMouseEnter()">
+       (mouseenter)="onMouseEnter()"
+       (keydown)="onProgressBarKeyDown($event)">
 
     <div class="progress-filled" [style.width.%]="progressPercentage"></div>
 

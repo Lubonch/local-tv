@@ -38,6 +38,8 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
   private controlsHideDelay: number = 2500;
   private isProgressDragging: boolean = false;
   private hasFocusWithin: boolean = false;
+  private errorAutoSkipTimeout: any;
+  private errorAutoSkipDelay: number = 4000;
 
   bannerName: string = '';
   showChannelBanner: boolean = false;
@@ -81,10 +83,14 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
     if (this.hideControlsTimeout) {
       clearTimeout(this.hideControlsTimeout);
     }
+    if (this.errorAutoSkipTimeout) {
+      clearTimeout(this.errorAutoSkipTimeout);
+    }
     this.clearBannerTimers();
   }
 
   loadNextVideo(): void {
+    this.clearErrorAutoSkip();
     const nextVideo = this.playlistService.getNextVideo();
     if (nextVideo) {
       if (this.currentVideoUrl) {
@@ -116,6 +122,7 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   loadPreviousVideo(): void {
+    this.clearErrorAutoSkip();
     const previousVideo = this.playlistService.getPreviousVideo();
     if (previousVideo) {
       this.currentVideo = previousVideo;
@@ -136,13 +143,31 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
 
     if (this.errorCount >= this.maxConsecutiveErrors) {
       this.error = 'Demasiados errores consecutivos. Verificá que los archivos sean videos válidos.';
+      this.clearErrorAutoSkip();
     } else {
       this.error = `No se pudo reproducir "${this.currentVideo?.name}". Verificá el formato o códec del archivo.`;
+      this.scheduleErrorAutoSkip();
     }
     this.cdr.markForCheck();
   }
 
+  private scheduleErrorAutoSkip(): void {
+    this.clearErrorAutoSkip();
+    this.errorAutoSkipTimeout = setTimeout(() => {
+      this.errorAutoSkipTimeout = null;
+      this.loadNextVideo();
+    }, this.errorAutoSkipDelay);
+  }
+
+  private clearErrorAutoSkip(): void {
+    if (this.errorAutoSkipTimeout) {
+      clearTimeout(this.errorAutoSkipTimeout);
+      this.errorAutoSkipTimeout = null;
+    }
+  }
+
   onVideoLoaded(): void {
+    this.clearErrorAutoSkip();
     this.isLoading = false;
     this.errorCount = 0;
     this.error = null;
@@ -228,6 +253,8 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
 
     const video = this.videoElement?.nativeElement;
     if (!video) return;
+
+    this.clearErrorAutoSkip();
 
     switch(event.key) {
       case ' ':
@@ -341,15 +368,35 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
     } else {
       this.showControlsTemporarily();
     }
+    this.clearErrorAutoSkip();
     this.hideChannelBanner();
   }
 
-  onFocusIn(): void {
-    this.hasFocusWithin = true;
+  private isRealControlFocus(target: EventTarget | null): boolean {
+    const container = this.elementRef.nativeElement as HTMLElement;
+    if (!(target instanceof HTMLElement) || target === container) {
+      return false;
+    }
+    if (!container.contains(target)) {
+      return false;
+    }
+    if (!target.matches('button, input, select, textarea, a[href], [role="slider"]')) {
+      return false;
+    }
+    // Mouse clicks focus buttons too; only pause auto-hide for keyboard focus
+    // so controls still hide after pointer interaction.
+    return target.matches(':focus-visible');
+  }
+
+  onFocusIn(event: FocusEvent): void {
+    this.hasFocusWithin = this.isRealControlFocus(event.target);
     this.showControls = true;
     if (this.hideControlsTimeout) {
       clearTimeout(this.hideControlsTimeout);
       this.hideControlsTimeout = null;
+    }
+    if (!this.hasFocusWithin) {
+      this.scheduleHideControls();
     }
     this.hideChannelBanner();
     this.cdr.markForCheck();
@@ -357,8 +404,8 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
 
   onFocusOut(): void {
     setTimeout(() => {
-      const active = document.activeElement as HTMLElement | null;
-      this.hasFocusWithin = !!active && this.elementRef.nativeElement.contains(active);
+      const active = document.activeElement;
+      this.hasFocusWithin = this.isRealControlFocus(active);
       if (!this.hasFocusWithin) {
         this.scheduleHideControls();
       }
@@ -477,6 +524,7 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   onChangeFolder(): void {
+    this.clearErrorAutoSkip();
     if (this.currentVideoUrl) {
       URL.revokeObjectURL(this.currentVideoUrl);
     }

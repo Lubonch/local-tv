@@ -7,8 +7,9 @@
   <div
     class="tv-label"
     [class.has-icon]="showWeatherIcon"
+    role="img"
     [attr.aria-label]="ariaLabel"
-    [attr.title]="tooltipText"
+    [attr.aria-describedby]="tooltipText ? 'tv-label-details' : null"
   >
     @if (holidayEmoji) {
       <span class="holiday" aria-hidden="true">{{ holidayEmoji }}</span>
@@ -23,5 +24,8 @@
       ></app-weather-icon>
     }
     <span class="temperature">{{ temperatureText }}</span>
+    @if (tooltipText) {
+      <span id="tv-label-details" class="sr-only">{{ tooltipText }}</span>
+    }
   </div>
 </div>

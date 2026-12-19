@@ -22,7 +22,7 @@ carpetas, con un overlay de hora y temperatura con estética de canal de televis
 - [Inicio rápido](#inicio-rápido)
 - [Scripts disponibles](#scripts-disponibles)
 - [Controles de teclado](#controles-de-teclado)
-- [Formatos y subtítulos](#formatos-y-subtítulos)
+- [Formatos compatibles](#formatos-compatibles)
 - [Clima y geolocalización](#clima-y-geolocalización)
 - [Despliegue](#despliegue)
 - [Estructura del proyecto](#estructura-del-proyecto)
@@ -68,10 +68,10 @@ Está pensada para dejar de fondo mientras trabajás, estudiás o descansás.
   unos segundos y cede si abrís los controles.
 - **Pantalla de sintonía:** estados `SIN SEÑAL`, `SINTONIZANDO…` y `EN SINTONÍA` al elegir
   carpetas.
-- **Recuerda tus carpetas:** guarda los permisos en IndexedDB para no volver a seleccionarlas.
+- **Selección de carpetas por sesión:** elegí hasta dos carpetas cada vez que abrís la app; no
+  se recuerdan entre recargas.
 - **Atajos de teclado:** control total sin mouse.
 - **Barra de progreso y volumen:** navegación y audio a mano.
-- **Subtítulos:** pistas embebidas (MP4/WebM) y archivos `.srt` junto al video.
 - **Pantalla completa:** modo inmersivo para ver como un canal real.
 - **Interfaz oscura y minimalista:** orientada a no distraer del contenido.
 
@@ -134,29 +134,17 @@ Luego:
 | `↑` | Subir volumen |
 | `↓` | Bajar volumen |
 | `M` | Silenciar/Activar audio |
-| `C` | Activar/Desactivar subtítulos |
 | `F` | Pantalla completa |
 | `Esc` | Salir de pantalla completa |
 
 ---
 
-## Formatos y subtítulos
+## Formatos compatibles
 
 Se reproducen los formatos que soporte el navegador: MP4, MKV, WebM, AVI, MOV, M4V, etc.
 **Recomendado:** MP4 con H.264 para la mejor compatibilidad.
 
-Los subtítulos se detectan automáticamente desde:
-
-- Pistas embebidas en el video (MP4, WebM).
-- Archivos `.srt` con el mismo nombre que el video, en la misma carpeta.
-
-**Nota sobre MKV:** los navegadores no pueden leer subtítulos embebidos en MKV. Extraé los
-subtítulos a `.srt` o convertí el archivo conservando el video:
-
-```bash
-ffmpeg -i video.mkv -map 0:s:0 subtitles.srt
-ffmpeg -i video.mkv -c copy video.mp4
-```
+La app no incluye reproducción ni carga de subtítulos (ni pistas embebidas ni archivos `.srt`).
 
 ### H.265 / HEVC
 
@@ -219,7 +207,6 @@ src/
 │   │   ├── video-info-overlay/    # Nombre del video actual
 │   │   ├── video-progress-bar/    # Barra de progreso y seek
 │   │   ├── volume-control/        # Control de volumen
-│   │   ├── subtitle-control/      # Selección de subtítulos
 │   │   ├── weather-icon/          # Íconos SVG del clima
 │   │   └── random-mode-indicator/ # Indicador de modo aleatorio
 │   ├── services/
@@ -227,7 +214,7 @@ src/
 │   │   ├── weather.service.ts     # Clima (Open-Meteo + wttr.in)
 │   │   ├── file-system.service.ts # File System Access API
 │   │   ├── playlist.service.ts    # Playlist y reproducción aleatoria
-│   │   ├── storage.service.ts     # Persistencia en IndexedDB
+│   │   ├── storage.service.ts     # Guardado de handles en IndexedDB (sin restauración)
 │   │   └── logger.service.ts      # Logs condicionados por entorno
 │   ├── app.ts / app.html          # Shell de la aplicación
 │   └── app.config.ts              # Configuración (router, HTTP, zoneless)
@@ -261,7 +248,8 @@ Sí, salvo la temperatura. La reproducción de videos es totalmente local.
 No. Todo se lee y reproduce localmente en tu navegador.
 
 **¿Guarda mi carpeta?**
-Sí, usando IndexedDB. No funciona en modo incógnito.
+No entre sesiones: al recargar la app tenés que volver a seleccionarla. El selector parte de
+cero cada vez.
 
 **¿Cuántos videos soporta?**
 Miles: escanea recursivamente todas las subcarpetas seleccionadas.
@@ -289,10 +277,6 @@ System Access API no funciona en contextos inseguros ni en Firefox.
 **Se escucha el audio pero no se ve la imagen**
 El video puede estar en H.265/HEVC. Convertilo a H.264 (ver [H.265 / HEVC](#h265--hevc)).
 
-**No aparecen los subtítulos de un MKV**
-Los navegadores no leen subtítulos embebidos en MKV. Extraé el `.srt` con `ffmpeg` (ver
-[Formatos y subtítulos](#formatos-y-subtítulos)).
-
 **Los symlinks no se cargan**
 Los symlinks que apuntan fuera de la carpeta seleccionada no son accesibles por seguridad.
 
@@ -301,7 +285,7 @@ Los symlinks que apuntan fuera de la carpeta seleccionada no son accesibles por 
 ## Tecnología
 
 Angular 20 (standalone components, zoneless) · TypeScript · File System Access API ·
-Geolocation API · IndexedDB · Open-Meteo API · wttr.in.
+Geolocation API · Open-Meteo API · wttr.in.
 
 ---
 

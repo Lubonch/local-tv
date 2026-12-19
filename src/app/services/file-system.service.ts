@@ -8,6 +8,13 @@ export interface VideoFile {
   folderIndex?: number; // Para identificar de qué carpeta viene
 }
 
+interface ScannedVideoEntry {
+  handle: FileSystemFileHandle;
+  name: string;
+  path: string;
+  folderIndex: number;
+}
+
 @Injectable({
   providedIn: 'root'
 })
@@ -41,13 +48,13 @@ export class FileSystemService {
     folderIndices: number[] = [0, 1],
     progressCallback?: (current: number, total: number) => void
   ): Promise<VideoFile[]> {
-    const videos: VideoFile[] = [];
+    const entries: ScannedVideoEntry[] = [];
 
     for (const folderIndex of folderIndices) {
       const handle = this.directoryHandles[folderIndex];
       if (handle) {
         try {
-          await this.scanDirectory(handle, videos, '', progressCallback, folderIndex);
+          await this.collectVideoEntries(handle, '', entries, folderIndex);
         } catch (error) {
           console.warn(`Error escaneando carpeta ${folderIndex + 1}:`, error);
           // Continuar con la siguiente carpeta
@@ -55,19 +62,39 @@ export class FileSystemService {
       }
     }
 
-    if (videos.length === 0) {
+    if (entries.length === 0) {
       throw new Error('No hay carpetas seleccionadas o no se encontraron videos');
+    }
+
+    const videos: VideoFile[] = [];
+    for (let i = 0; i < entries.length; i++) {
+      const entry = entries[i];
+      try {
+        const file = await entry.handle.getFile();
+        videos.push({
+          file: file,
+          name: entry.name,
+          path: entry.path,
+          folderIndex: entry.folderIndex
+        });
+      } catch (fileError: any) {
+        console.warn(`No se pudo acceder al archivo "${entry.path}":`, fileError.message);
+        // Continuar con el siguiente archivo - no bloquear todo el escaneo
+      }
+
+      if (progressCallback) {
+        progressCallback(i + 1, entries.length);
+      }
     }
 
     return videos;
   }
 
-  private async scanDirectory(
+  private async collectVideoEntries(
     dirHandle: FileSystemDirectoryHandle,
-    videos: VideoFile[],
     currentPath: string,
-    progressCallback?: (current: number, total: number) => void,
-    folderIndex: number = 0
+    entries: ScannedVideoEntry[],
+    folderIndex: number
   ): Promise<void> {
     try {
       for await (const entry of dirHandle.values()) {
@@ -75,29 +102,17 @@ export class FileSystemService {
 
         if (entry.kind === 'file') {
           if (this.isVideoFile(entry.name)) {
-            try {
-              const fileHandle = entry as FileSystemFileHandle;
-              const file = await fileHandle.getFile();
-
-              videos.push({
-                file: file,
-                name: entry.name,
-                path: path,
-                folderIndex: folderIndex
-              });
-
-              if (progressCallback) {
-                progressCallback(videos.length, videos.length);
-              }
-            } catch (fileError: any) {
-              console.warn(`No se pudo acceder al archivo "${path}":`, fileError.message);
-              // Continuar con el siguiente archivo - no bloquear todo el escaneo
-            }
+            entries.push({
+              handle: entry as FileSystemFileHandle,
+              name: entry.name,
+              path: path,
+              folderIndex: folderIndex
+            });
           }
         } else if (entry.kind === 'directory') {
           try {
             const subDirHandle = entry as FileSystemDirectoryHandle;
-            await this.scanDirectory(subDirHandle, videos, path, progressCallback, folderIndex);
+            await this.collectVideoEntries(subDirHandle, path, entries, folderIndex);
           } catch (dirError: any) {
             console.warn(`No se pudo acceder al directorio "${path}":`, dirError.message);
             // Continuar con el siguiente directorio

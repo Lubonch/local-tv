@@ -120,8 +120,9 @@ export class FolderSelectorComponent implements OnInit {
       const videos = await this.fileSystemService.scanForVideos(
         folderIndices, // Escanear solo las carpetas especificadas
         (current, total) => {
-          this.loadingProgress = 30 + Math.floor((current / Math.max(current, 1)) * 60);
-          this.loadingMessage = `Encontrados ${current} videos...`;
+          const safeTotal = Math.max(total, 1);
+          this.loadingProgress = Math.min(90, 30 + Math.floor((current / safeTotal) * 60));
+          this.loadingMessage = `Encontrados ${current} de ${total} videos...`;
         }
       );
 
