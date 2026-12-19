@@ -71,6 +71,8 @@ Está pensada para dejar de fondo mientras trabajás, estudiás o descansás.
 - **Selección de carpetas por sesión:** elegí hasta dos carpetas cada vez que abrís la app; no
   se recuerdan entre recargas.
 - **Atajos de teclado:** control total sin mouse.
+- **Clima sin fricción:** geolocalización o ubicación aproximada por IP, y selector manual de
+  ciudad (guardado en el navegador) si no se pudo ubicar automáticamente.
 - **Barra de progreso y volumen:** navegación y audio a mano.
 - **Pantalla completa:** modo inmersivo para ver como un canal real.
 - **Interfaz oscura y minimalista:** orientada a no distraer del contenido.
@@ -99,7 +101,8 @@ npm start
 Luego:
 
 1. Abrí http://localhost:4200 en Chrome o Edge.
-2. Permití la geolocalización (para la temperatura).
+2. Permití la geolocalización (para la temperatura). Si la denegás o falla, la app usa una
+   ubicación aproximada por IP y, si tampoco está disponible, podés elegir tu ciudad a mano.
 3. Seleccioná tu carpeta de videos (y opcionalmente una segunda).
 4. ¡Listo! El canal empieza a reproducir.
 
@@ -137,6 +140,10 @@ Luego:
 | `F` | Pantalla completa |
 | `Esc` | Salir de pantalla completa |
 
+En el selector manual de ciudad (cuando el clima no está disponible): escribí el nombre de la
+ciudad, movete con `↑`/`↓`, elegí con `Enter` y cerrá con `Esc`. Los atajos del reproductor no
+interfieren mientras escribís o navegás el selector.
+
 ---
 
 ## Formatos compatibles
@@ -168,21 +175,37 @@ los contenga o usá enlaces duros (`ln archivo.mp4 enlace.mp4`).
 ## Clima y geolocalización
 
 La app usa tu ubicación para mostrar la temperatura y la actualiza **cada hora** para no
-sobrecargar las APIs gratuitas. Si concedés el permiso de geolocalización usa tus coordenadas
-exactas; si lo denegás, no está soportado o vence el tiempo de espera, pide una **ubicación
-aproximada por IP** a [get.geojs.io](https://get.geojs.io/) y, si falla, a
-[ipwho.is](https://ipwho.is/), para que la temperatura siga funcionando.
+sobrecargar las APIs gratuitas.
 
-Fuentes de clima, todas gratuitas y sin API keys:
+**Ubicación automática.** Al iniciar se consulta la geolocalización del navegador y, si no hay
+respuesta rápida, se lanza en paralelo la **ubicación aproximada por IP** a
+[get.geojs.io](https://get.geojs.io/) y, si falla, a [ipwho.is](https://ipwho.is/). Si el permiso
+está denegado, no está soportado o falla, la IP resuelve la temperatura de inmediato (sin esperar
+el timeout de geolocalización, acotado a 4,5 s). Si después llega una posición precisa del
+navegador, el clima se vuelve a consultar con esas coordenadas para mejorarla.
+
+**Ciudad manual.** Si fallan tanto la geolocalización como el fallback por IP, el overlay muestra
+`HH:MM  --°` y abre el selector `ELEGIR CIUDAD`. La búsqueda usa la API de geocodificación de
+[Open-Meteo](https://open-meteo.com/en/docs/geocoding-api)
+(`geocoding-api.open-meteo.com/v1/search?name=…&count=5&language=es&format=json`) y permite
+elegir entre hasta 5 resultados. La ciudad elegida (nombre + coordenadas) se guarda en
+`localStorage` (`local_tv_manual_city`) y pasa a ser la ubicación preferida en las próximas
+consultas y recargas. Podés cambiarla desde el botón `CIUDAD: … CAMBIAR` o quitarla con
+`QUITAR CIUDAD GUARDADA` para volver a la ubicación automática. El selector se puede cerrar con
+`Esc`/`CERRAR` y reabrir con el botón `ELEGIR CIUDAD`, sin bloquear los controles del video.
+
+**Fuentes de clima** (todas gratuitas y sin API keys):
 
 1. [Open-Meteo](https://open-meteo.com/) (primaria).
 2. [wttr.in](https://wttr.in/) (respaldo).
 
 El nombre del lugar se resuelve con la geocodificación inversa de
 [BigDataCloud](https://www.bigdatacloud.com/) (también sin key); si esa consulta falla, se
-muestra la ciudad/región aproximada por IP o `Tu ubicación`, sin afectar la temperatura.
+muestra la ciudad/región aproximada por IP, la ciudad manual o `Tu ubicación`, sin afectar la
+temperatura. Con ciudad manual se usa directamente su nombre, sin geocodificación inversa.
 
-Si ambas fuentes de clima fallan, el overlay muestra `HH:MM  --°`.
+Si ambas fuentes de clima fallan, el overlay muestra `HH:MM  --°` y queda disponible el selector
+manual de ciudad.
 
 ---
 
@@ -219,7 +242,7 @@ src/
 │   │   └── random-mode-indicator/ # Indicador de modo aleatorio
 │   ├── services/
 │   │   ├── clock.service.ts       # Reloj en tiempo real
-│   │   ├── weather.service.ts     # Clima (Open-Meteo + wttr.in, ubicación por geolocalización o IP)
+│   │   ├── weather.service.ts     # Clima (Open-Meteo + wttr.in, geoloc/IP en carrera y ciudad manual)
 │   │   ├── file-system.service.ts # File System Access API
 │   │   ├── playlist.service.ts    # Playlist y reproducción aleatoria
 │   │   ├── storage.service.ts     # Guardado de handles en IndexedDB (sin restauración)
@@ -273,11 +296,12 @@ Chromium de escritorio (o Chromium para Android con soporte).
 **No aparece la temperatura**
 La app funciona con o sin permiso de geolocalización: si no se concede, usa una ubicación
 aproximada por IP. Verificá tener conexión a internet y que la app se sirva en contexto seguro
-(HTTPS o `localhost`).
+(HTTPS o `localhost`). Si tampoco hubo ubicación por IP, elegí tu ciudad en el selector manual.
 
-**El overlay muestra `--°`**
-Fallaron las APIs de clima (Open-Meteo y wttr.in) o no se pudo obtener ninguna ubicación
-(geolocalización e IP). Se reintenta automáticamente cada hora.
+**El overlay muestra `--°` y aparece `ELEGIR CIUDAD`**
+No se pudo obtener ubicación (geolocalización e IP) o fallaron las APIs de clima (Open-Meteo y
+wttr.in). Buscá y elegí tu ciudad en el selector: queda guardada en el navegador y se usa como
+ubicación preferida. También se reintenta automáticamente cada hora.
 
 **No puedo seleccionar la carpeta**
 Usá Chrome/Edge actualizado y asegurate de estar en `https://` o `http://localhost`. La File
