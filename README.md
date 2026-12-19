@@ -1,44 +1,85 @@
 # Local TV
 
-Tu canal personal de videos: reproduce de forma continua y aleatoria los archivos de tu
-computadora, con un overlay de hora y temperatura al estilo de los canales de televisión.
+**Tu canal personal de videos.** Reproduce de forma continua y aleatoria los videos de tus
+carpetas, con un overlay de hora y temperatura con estética de canal de televisión.
+
+[![Demo en vivo](https://img.shields.io/badge/Demo-GitHub%20Pages-2f6fed?logo=githubpages&logoColor=white)](https://lubonch.github.io/local-tv/)
+[![Angular](https://img.shields.io/badge/Angular-20-dd0031?logo=angular&logoColor=white)](https://angular.dev/)
+[![Licencia](https://img.shields.io/badge/Licencia-MIT-4caf50)](LICENSE)
 
 **Sitio en vivo:** https://lubonch.github.io/local-tv/
 
+Última actualización: Diciembre 2026
+
 ---
 
-## ¿Qué es esto?
+## Tabla de contenidos
+
+- [¿Qué es Local TV?](#qué-es-local-tv)
+- [Capturas](#capturas)
+- [Características](#características)
+- [Requisitos](#requisitos)
+- [Inicio rápido](#inicio-rápido)
+- [Scripts disponibles](#scripts-disponibles)
+- [Controles de teclado](#controles-de-teclado)
+- [Formatos y subtítulos](#formatos-y-subtítulos)
+- [Clima y geolocalización](#clima-y-geolocalización)
+- [Despliegue](#despliegue)
+- [Estructura del proyecto](#estructura-del-proyecto)
+- [Navegadores compatibles](#navegadores-compatibles)
+- [Preguntas frecuentes](#preguntas-frecuentes)
+- [Solución de problemas](#solución-de-problemas)
+- [Tecnología](#tecnología)
+- [Licencia y autor](#licencia-y-autor)
+
+---
+
+## ¿Qué es Local TV?
 
 Local TV es una aplicación web (SPA) construida con Angular 20 que convierte una carpeta de
 videos local en un "canal" que se reproduce sin interrupciones. Usa la
 [File System Access API](https://developer.mozilla.org/es/docs/Web/API/File_System_Access_API)
-para leer tus archivos directamente desde el navegador: **ningún video se sube a un servidor**,
+para leer los archivos directamente desde el navegador: **ningún video se sube a un servidor**,
 todo el procesamiento ocurre en tu equipo.
 
-Pensada para dejar de fondo mientras trabajás, estudiás o descansás.
+Está pensada para dejar de fondo mientras trabajás, estudiás o descansás.
+
+---
+
+## Capturas
+
+![Pantalla inicial del selector de carpeta](screenshots/selector-desktop.png)
+
+*Pantalla inicial en escritorio.*
+
+| Mobile | Overlay sobre fondo claro |
+|--------|---------------------------|
+| ![Vista mobile](screenshots/selector-mobile.png) | ![Overlay de hora y temperatura](screenshots/overlay-preview-white.png) |
 
 ---
 
 ## Características
 
-- **Reproducción aleatoria continua**: mezcla los videos y pasa al siguiente automáticamente.
-- **Hasta dos carpetas**: combiná dos directorios en una sola playlist.
-- **Overlay de hora y clima**: reloj en tiempo real y temperatura según tu ubicación.
-- **Recuerda tus carpetas**: guarda los permisos en IndexedDB para no re-seleccionarlas.
-- **Atajos de teclado**: control total sin mouse.
-- **Barra de progreso y control de volumen**: navegación y audio a mano.
-- **Subtítulos**: pistas embebidas (MP4/WebM) y archivos `.srt` junto al video.
-- **Pantalla completa**: modo inmersivo para ver como un canal real.
-- **Interfaz minimalista y oscura**: orientada a no distraer del contenido.
+- **Reproducción aleatoria continua:** mezcla los videos y pasa al siguiente automáticamente.
+- **Hasta dos carpetas:** combiná dos directorios en una sola playlist.
+- **Overlay de hora y clima:** reloj en tiempo real y temperatura según tu ubicación, en un
+  rótulo legible sobre cualquier video (sin tarjetas ni fondos).
+- **Recuerda tus carpetas:** guarda los permisos en IndexedDB para no volver a seleccionarlas.
+- **Atajos de teclado:** control total sin mouse.
+- **Barra de progreso y volumen:** navegación y audio a mano.
+- **Subtítulos:** pistas embebidas (MP4/WebM) y archivos `.srt` junto al video.
+- **Pantalla completa:** modo inmersivo para ver como un canal real.
+- **Interfaz oscura y minimalista:** orientada a no distraer del contenido.
 
 ---
 
 ## Requisitos
 
-- Node.js 20 o superior y npm.
-- Un navegador basado en Chromium (Chrome, Edge o Brave) con soporte para
-  File System Access API.
-- Conexión a internet solo para el clima (el video funciona offline).
+- **Node.js 20 o superior** y npm.
+- **Navegador basado en Chromium:** Chrome, Edge o Brave, con soporte para File System Access API.
+- **Contexto seguro:** la app debe servirse por HTTPS o en `localhost` (`http://localhost:4200`),
+  requisito de la File System Access API y de la geolocalización.
+- Conexión a internet solo para el clima; la reproducción de video es local y funciona offline.
 
 ---
 
@@ -60,7 +101,7 @@ Luego:
 
 ---
 
-## Scripts
+## Scripts disponibles
 
 | Comando | Descripción |
 |---------|-------------|
@@ -70,11 +111,11 @@ Luego:
 | `npm run deploy` | Build de producción y copia el resultado a `docs/`. |
 | `npm run serve:prod` | Sirve el build de `dist/local-tv/browser` en `http://localhost:8080`. |
 | `npm run watch` | Build en modo desarrollo con recarga. |
-| `npm test` | Tests unitarios con Karma + Jasmine. |
+| `npm test` | Tests unitarios con Karma + Jasmine (ChromeHeadless). |
 
 ---
 
-## Controles
+## Controles de teclado
 
 | Tecla | Acción |
 |-------|--------|
@@ -105,18 +146,17 @@ Los subtítulos se detectan automáticamente desde:
 - Pistas embebidas en el video (MP4, WebM).
 - Archivos `.srt` con el mismo nombre que el video, en la misma carpeta.
 
-**Nota sobre MKV:** los navegadores no pueden leer subtítulos embebidos en MKV. Para usarlos,
-extraelos a `.srt` o convertí el archivo:
+**Nota sobre MKV:** los navegadores no pueden leer subtítulos embebidos en MKV. Extraé los
+subtítulos a `.srt` o convertí el archivo conservando el video:
 
 ```bash
 ffmpeg -i video.mkv -map 0:s:0 subtitles.srt
-# o convertir a MP4 conservando el video:
 ffmpeg -i video.mkv -c copy video.mp4
 ```
 
 ### H.265 / HEVC
 
-Si escuchás audio pero no ves imagen, el video probablemente esté codificado en H.265, que la
+Si escuchás audio pero no ves imagen, el archivo probablemente esté codificado en H.265, que la
 mayoría de navegadores no soporta. Convertí a H.264:
 
 ```bash
@@ -135,36 +175,31 @@ los contenga o usá enlaces duros (`ln archivo.mp4 enlace.mp4`).
 
 ## Clima y geolocalización
 
-La app usa tu ubicación para mostrar la temperatura y se actualiza **cada hora** para no
-sobrecargar las APIs gratuitas. El sistema de respaldo tiene dos fuentes, sin API keys:
+La app usa tu ubicación para mostrar la temperatura y la actualiza **cada hora** para no
+sobrecargar las APIs gratuitas. Hay dos fuentes de respaldo, ambas sin API keys:
 
 1. [Open-Meteo](https://open-meteo.com/) (primaria).
 2. [wttr.in](https://wttr.in/) (respaldo).
 
-Si ambas fallan, el overlay muestra `--°C`. Si no ves temperatura, verificá que hayas permitido
-la geolocalización.
+Si ambas fallan, el overlay muestra `HH:MM  --°`. Si no ves temperatura, verificá que hayas
+permitido la geolocalización.
 
 ---
 
 ## Despliegue
 
-El despliegue automático está configurado en `.github/workflows/deploy.yml`. Al hacer push a
-`main`, GitHub Actions instala dependencias (`npm ci`), ejecuta `npm run build:prod` y publica
-`dist/local-tv/browser` en GitHub Pages.
+El despliegue es **automático** mediante GitHub Actions a GitHub Pages
+(`.github/workflows/deploy.yml`): al hacer push a `main`, el workflow instala dependencias con
+`npm ci`, ejecuta `npm run build:prod` y publica `dist/local-tv/browser` en Pages.
 
-### Deploy manual (espejo en `docs/`)
+**Sitio publicado:** https://lubonch.github.io/local-tv/
 
-El repositorio conserva además un build estático en `docs/`, útil como espejo o para publicar
-desde una rama. Para regenerarlo:
+El repositorio conserva además un build estático en `docs/` como espejo. Para regenerarlo
+manualmente:
 
 ```bash
 npm run deploy
-git add docs/
-git commit -m "Deploy to GitHub Pages"
-git push origin main
 ```
-
-La app queda publicada en: https://lubonch.github.io/local-tv/
 
 ---
 
@@ -174,7 +209,7 @@ La app queda publicada en: https://lubonch.github.io/local-tv/
 src/
 ├── app/
 │   ├── components/
-│   │   ├── overlay/               # Hora y clima sobre el video
+│   │   ├── overlay/               # Rótulo de hora y clima sobre el video
 │   │   ├── folder-selector/       # Selección y escaneo de carpetas
 │   │   ├── video-player/          # Reproductor y controles
 │   │   ├── video-info-overlay/    # Nombre del video actual
@@ -193,9 +228,10 @@ src/
 │   ├── app.ts / app.html          # Shell de la aplicación
 │   └── app.config.ts              # Configuración (router, HTTP, zoneless)
 ├── environments/                  # Configuración por entorno
-├── styles.css                     # Estilos globales
+├── styles.css                     # Tokens y estilos globales
 └── index.html                     # HTML raíz
 docs/                              # Build estático (espejo de GitHub Pages)
+screenshots/                       # Capturas para la documentación
 ```
 
 ---
@@ -212,7 +248,7 @@ docs/                              # Build estático (espejo de GitHub Pages)
 ## Preguntas frecuentes
 
 **¿Necesito API keys?**
-No. El clima funciona con Open-Meteo y wttr.in, ambas gratuitas y sin registro.
+No. El clima usa Open-Meteo y wttr.in, ambas gratuitas y sin registro.
 
 **¿Funciona sin internet?**
 Sí, salvo la temperatura. La reproducción de videos es totalmente local.
@@ -223,11 +259,38 @@ No. Todo se lee y reproduce localmente en tu navegador.
 **¿Guarda mi carpeta?**
 Sí, usando IndexedDB. No funciona en modo incógnito.
 
-**¿No aparece la temperatura?**
-Verificá que hayas permitido la geolocalización.
-
 **¿Cuántos videos soporta?**
 Miles: escanea recursivamente todas las subcarpetas seleccionadas.
+
+**¿Puedo usarla en el celular?**
+La interfaz es responsive, pero la File System Access API requiere un navegador basado en
+Chromium de escritorio (o Chromium para Android con soporte).
+
+---
+
+## Solución de problemas
+
+**No aparece la temperatura**
+Verificá que hayas permitido la geolocalización y que la app se sirva en contexto seguro
+(HTTPS o `localhost`).
+
+**El overlay muestra `--°`**
+Ambas APIs de clima (Open-Meteo y wttr.in) fallaron o no hay permisos de ubicación. Se
+reintenta automáticamente cada hora.
+
+**No puedo seleccionar la carpeta**
+Usá Chrome/Edge actualizado y asegurate de estar en `https://` o `http://localhost`. La File
+System Access API no funciona en contextos inseguros ni en Firefox.
+
+**Se escucha el audio pero no se ve la imagen**
+El video puede estar en H.265/HEVC. Convertilo a H.264 (ver [H.265 / HEVC](#h265--hevc)).
+
+**No aparecen los subtítulos de un MKV**
+Los navegadores no leen subtítulos embebidos en MKV. Extraé el `.srt` con `ffmpeg` (ver
+[Formatos y subtítulos](#formatos-y-subtítulos)).
+
+**Los symlinks no se cargan**
+Los symlinks que apuntan fuera de la carpeta seleccionada no son accesibles por seguridad.
 
 ---
 
@@ -238,12 +301,8 @@ Geolocation API · IndexedDB · Open-Meteo API · wttr.in.
 
 ---
 
-## Licencia
+## Licencia y autor
 
 MIT. Ver [LICENSE](LICENSE).
 
----
-
-## Autor
-
-[Lubonch](https://github.com/Lubonch)
+Hecho por [Lubonch](https://github.com/Lubonch).
