@@ -2,7 +2,7 @@ import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { WeatherService } from './weather.service';
+import { WeatherService, WeatherIssue } from './weather.service';
 
 const OPEN_METEO_URL = 'https://api.open-meteo.com/v1/forecast';
 const GEOJS_URL = 'https://get.geojs.io/v1/ip/geo.json';
@@ -194,12 +194,16 @@ describe('WeatherService', () => {
     expect(data!.location).toBe('Córdoba, Argentina');
   });
 
-  it('con geolocalización denegada y todas las APIs de IP caídas usa el fallback final', async () => {
+  it('con geolocalización denegada y todas las APIs de IP caídas usa el fallback final indicando falta de ubicación', async () => {
     mockGeolocationDenied();
 
     let unavailable = false;
+    const issues: (WeatherIssue | null)[] = [];
     const unavailableSub = service.weatherUnavailable$.subscribe((value) => {
       unavailable = value;
+    });
+    const issueSub = service.weatherIssue$.subscribe((value) => {
+      issues.push(value);
     });
 
     const started = service.startWeatherUpdates();
@@ -222,7 +226,48 @@ describe('WeatherService', () => {
     expect(data!.temperature).toBe(999);
     expect(data!.location).toBe('Tu ubicación');
     expect(unavailable).toBeTrue();
+    expect(issues[issues.length - 1]).toBe('no-location');
     unavailableSub.unsubscribe();
+    issueSub.unsubscribe();
+  });
+
+  it('si la ubicación se resuelve pero fallan Open-Meteo y wttr.in indica clima no disponible', async () => {
+    mockGeolocationSuccess();
+
+    let unavailable = false;
+    const issues: (WeatherIssue | null)[] = [];
+    const unavailableSub = service.weatherUnavailable$.subscribe((value) => {
+      unavailable = value;
+    });
+    const issueSub = service.weatherIssue$.subscribe((value) => {
+      issues.push(value);
+    });
+
+    const started = service.startWeatherUpdates();
+    await settle();
+
+    expectOpenMeteo().flush({}, { status: 503, statusText: 'Service Unavailable' });
+    expectBigDataCloud().flush({
+      city: 'Buenos Aires',
+      principalSubdivision: 'Ciudad Autónoma de Buenos Aires',
+      countryName: 'Argentina'
+    });
+    await settle();
+
+    httpMock
+      .expectOne((req) => req.url.startsWith('https://wttr.in/'))
+      .flush({}, { status: 503, statusText: 'Service Unavailable' });
+
+    await started;
+
+    const data = service.getCurrentWeatherData();
+    expect(data).not.toBeNull();
+    expect(data!.isFallback).toBeTrue();
+    expect(data!.temperature).toBe(999);
+    expect(unavailable).toBeTrue();
+    expect(issues[issues.length - 1]).toBe('weather-unavailable');
+    unavailableSub.unsubscribe();
+    issueSub.unsubscribe();
   });
 
   it('si la geocodificación inversa falla, mantiene la temperatura válida', async () => {

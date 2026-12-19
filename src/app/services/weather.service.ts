@@ -21,6 +21,8 @@ export interface CityOption {
   country?: string;
 }
 
+export type WeatherIssue = 'no-location' | 'weather-unavailable';
+
 interface Coordinates {
   latitude: number;
   longitude: number;
@@ -106,6 +108,9 @@ export class WeatherService {
   private weatherUnavailableSubject = new BehaviorSubject<boolean>(false);
   public weatherUnavailable$: Observable<boolean> = this.weatherUnavailableSubject.asObservable();
 
+  private weatherIssueSubject = new BehaviorSubject<WeatherIssue | null>(null);
+  public weatherIssue$: Observable<WeatherIssue | null> = this.weatherIssueSubject.asObservable();
+
   private manualCitySubject = new BehaviorSubject<CityOption | null>(null);
   public manualCity$: Observable<CityOption | null> = this.manualCitySubject.asObservable();
 
@@ -151,7 +156,7 @@ export class WeatherService {
 
     if (!resolved) {
       this.weatherRequestId++;
-      this.publishWeatherUnavailable();
+      this.publishWeatherUnavailable('no-location');
       return;
     }
 
@@ -214,6 +219,7 @@ export class WeatherService {
         this.weatherDataSubject.next(altWeatherData);
         this.errorSubject.next(null);
         this.weatherUnavailableSubject.next(false);
+        this.weatherIssueSubject.next(null);
         return; // ✅ Éxito con wttr.in
       } else {
         this.logger.warn('Respuesta inválida de wttr.in:', altResponse);
@@ -227,10 +233,10 @@ export class WeatherService {
 
     // ❌ FALLBACK FINAL: Si todas las APIs fallaron
     this.logger.error('Todas las APIs de clima fallaron (Open-Meteo, wttr.in), usando datos de fallback');
-    this.publishWeatherUnavailable();
+    this.publishWeatherUnavailable('weather-unavailable');
   }
 
-  private publishWeatherUnavailable(): void {
+  private publishWeatherUnavailable(issue: WeatherIssue): void {
     const fallbackData: WeatherData = {
       temperature: 999,
       feelsLike: 999,
@@ -242,6 +248,7 @@ export class WeatherService {
     this.weatherDataSubject.next(fallbackData);
     this.errorSubject.next(null);
     this.weatherUnavailableSubject.next(true);
+    this.weatherIssueSubject.next(issue);
   }
 
   private async resolveLocation(

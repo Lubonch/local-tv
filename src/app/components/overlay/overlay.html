@@ -41,8 +41,11 @@
 
           @if (manualCity) {
             <p class="city-current">Usando: {{ manualCityLabel }}</p>
-          } @else if (weatherUnavailable) {
+          }
+          @if (weatherIssue === 'no-location') {
             <p class="city-hint">No pudimos ubicarte automáticamente. Buscá tu ciudad.</p>
+          } @else if (weatherIssue === 'weather-unavailable') {
+            <p class="city-hint">No pudimos obtener el clima. Reintentá o elegí otra ciudad.</p>
           }
 
           <input

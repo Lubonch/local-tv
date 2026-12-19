@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ClockService } from '../../services/clock.service';
-import { WeatherService, WeatherData, CityOption } from '../../services/weather.service';
+import { WeatherService, WeatherData, CityOption, WeatherIssue } from '../../services/weather.service';
 import { WeatherIconComponent } from '../weather-icon/weather-icon';
 import { Subscription, distinctUntilChanged } from 'rxjs';
 
@@ -29,6 +29,7 @@ export class OverlayComponent implements OnInit, OnDestroy {
   currentTime: Date = new Date();
   weatherData: WeatherData | null = null;
   weatherUnavailable = false;
+  weatherIssue: WeatherIssue | null = null;
   manualCity: CityOption | null = null;
 
   citySelectorOpen = false;
@@ -42,6 +43,7 @@ export class OverlayComponent implements OnInit, OnDestroy {
   private clockSubscription?: Subscription;
   private weatherSubscription?: Subscription;
   private weatherUnavailableSubscription?: Subscription;
+  private weatherIssueSubscription?: Subscription;
   private manualCitySubscription?: Subscription;
   private searchDebounce?: any;
   private searchSeq = 0;
@@ -61,6 +63,11 @@ export class OverlayComponent implements OnInit, OnDestroy {
 
     this.weatherSubscription = this.weatherService.weatherData$.subscribe(data => {
       this.weatherData = data;
+      this.cdr.markForCheck();
+    });
+
+    this.weatherIssueSubscription = this.weatherService.weatherIssue$.subscribe(issue => {
+      this.weatherIssue = issue;
       this.cdr.markForCheck();
     });
 
@@ -96,6 +103,7 @@ export class OverlayComponent implements OnInit, OnDestroy {
     this.clockSubscription?.unsubscribe();
     this.weatherSubscription?.unsubscribe();
     this.weatherUnavailableSubscription?.unsubscribe();
+    this.weatherIssueSubscription?.unsubscribe();
     this.manualCitySubscription?.unsubscribe();
   }
 
@@ -196,13 +204,33 @@ export class OverlayComponent implements OnInit, OnDestroy {
   openCitySelector(): void {
     this.citySelectorOpen = true;
     this.cdr.markForCheck();
-    setTimeout(() => this.cityInput?.nativeElement.focus(), 0);
+    this.focusAfterRender('input');
   }
 
   closeCitySelector(): void {
     this.citySelectorOpen = false;
     this.cdr.markForCheck();
-    setTimeout(() => this.cityTrigger?.nativeElement.focus(), 0);
+    this.focusAfterRender('trigger');
+  }
+
+  private focusAfterRender(target: 'trigger' | 'input'): void {
+    setTimeout(() => {
+      if (target === 'input') {
+        const input = this.cityInput?.nativeElement;
+        if (input) {
+          input.focus();
+          return;
+        }
+      }
+
+      const trigger = this.cityTrigger?.nativeElement;
+      if (trigger) {
+        trigger.focus();
+        return;
+      }
+
+      document.querySelector<HTMLElement>('.video-container')?.focus();
+    }, 0);
   }
 
   onSelectorKeydown(event: KeyboardEvent): void {
@@ -306,12 +334,14 @@ export class OverlayComponent implements OnInit, OnDestroy {
     this.citySelectorOpen = false;
     this.cdr.markForCheck();
     void this.weatherService.applyManualCity(city);
+    this.focusAfterRender('trigger');
   }
 
   clearCity(): void {
     this.resetSearchState();
     this.cdr.markForCheck();
     void this.weatherService.clearManualCity();
+    this.focusAfterRender('input');
   }
 
   private resetSearchState(): void {

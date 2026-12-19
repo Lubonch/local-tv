@@ -118,7 +118,7 @@ Luego:
 | `npm run deploy` | Build de producción y copia el resultado a `docs/`. |
 | `npm run serve:prod` | Sirve el build de `dist/local-tv/browser` en `http://localhost:8080`. |
 | `npm run watch` | Build en modo desarrollo con recarga. |
-| `npm test` | Tests unitarios con Karma + Jasmine (ChromeHeadless). |
+| `npm test` | Ejecuta `ng test` (Karma + Jasmine en modo watch). Para una corrida única headless: `npx ng test --watch=false --browsers=ChromeHeadless`. |
 
 ---
 
