@@ -10,6 +10,7 @@ export interface WeatherData {
   description: string;
   location: string;
   weatherCode: number;
+  isFallback?: boolean;
 }
 
 interface OpenMeteoResponse {
@@ -74,12 +75,18 @@ export class WeatherService {
 
         if (altResponse && altResponse.current_condition && altResponse.current_condition.length > 0) {
           const current = altResponse.current_condition[0];
+          const tempC = parseInt(current.temp_C, 10);
+          if (!isFinite(tempC)) {
+            throw new Error('Temperatura inválida de wttr.in');
+          }
+          const feelsC = parseInt(current.FeelsLikeC, 10);
           const altWeatherData: WeatherData = {
-            temperature: parseInt(current.temp_C) || 999,
-            feelsLike: parseInt(current.FeelsLikeC) || parseInt(current.temp_C) || 999,
+            temperature: tempC,
+            feelsLike: isFinite(feelsC) ? feelsC : tempC,
             description: current.weatherDesc?.[0]?.value || 'No disponible',
             location: altResponse.nearest_area?.[0]?.areaName?.[0]?.value || 'Tu ubicación',
-            weatherCode: -1
+            weatherCode: -1,
+            isFallback: false
           };
           this.weatherDataSubject.next(altWeatherData);
           this.errorSubject.next(null);
@@ -99,7 +106,8 @@ export class WeatherService {
       feelsLike: 999,
       description: 'Servicio temporalmente no disponible',
       location: 'Tu ubicación',
-      weatherCode: -1
+      weatherCode: -1,
+      isFallback: true
     };
     this.weatherDataSubject.next(fallbackData);
     this.errorSubject.next(null);
@@ -149,12 +157,22 @@ export class WeatherService {
       throw new Error('Respuesta inválida de Open-Meteo');
     }
 
+    const rawTemperature = weatherResponse.current.temperature_2m;
+    const rawFeelsLike = weatherResponse.current.apparent_temperature;
+    if (typeof rawTemperature !== 'number' || !isFinite(rawTemperature)) {
+      throw new Error('Temperatura inválida de Open-Meteo');
+    }
+
     const weatherData: WeatherData = {
-      temperature: Math.round(weatherResponse.current.temperature_2m) || 999,
-      feelsLike: Math.round(weatherResponse.current.apparent_temperature) || 999,
+      temperature: Math.round(rawTemperature),
+      feelsLike:
+        typeof rawFeelsLike === 'number' && isFinite(rawFeelsLike)
+          ? Math.round(rawFeelsLike)
+          : Math.round(rawTemperature),
       description: this.getWeatherDescription(weatherResponse.current.weather_code),
       location: location,
-      weatherCode: weatherResponse.current.weather_code
+      weatherCode: weatherResponse.current.weather_code,
+      isFallback: false
     };
 
     return weatherData;

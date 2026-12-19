@@ -6,18 +6,37 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
   selector: 'app-weather-icon',
   imports: [CommonModule],
   template: `
-    <svg [attr.width]="size" [attr.height]="size" viewBox="0 0 64 64" [innerHTML]="iconSvg"></svg>
+    <svg
+      [attr.width]="size"
+      [attr.height]="size"
+      [class.mono]="monochrome"
+      viewBox="0 0 64 64"
+      aria-hidden="true"
+      [innerHTML]="iconSvg"
+    ></svg>
   `,
   styles: [`
+    :host {
+      display: inline-flex;
+      line-height: 0;
+    }
     svg {
       display: inline-block;
-      vertical-align: middle;
+      vertical-align: baseline;
+    }
+    svg.mono {
+      width: 0.8em;
+      height: 0.8em;
+      filter: brightness(0) invert(1)
+        drop-shadow(0 1px 1px rgba(0, 0, 0, 0.85))
+        drop-shadow(0 2px 6px rgba(0, 0, 0, 0.65));
     }
   `]
 })
 export class WeatherIconComponent {
   @Input() weatherCode: number = 0;
   @Input() size: number = 48;
+  @Input() monochrome: boolean = false;
 
   constructor(private sanitizer: DomSanitizer) {}
 

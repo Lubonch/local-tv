@@ -3,3 +3,22 @@
   height: 100vh;
   overflow: hidden;
 }
+
+.app-container > * {
+  animation: appFadeIn 200ms ease-out;
+}
+
+@keyframes appFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-container > * {
+    animation: none;
+  }
+}

@@ -11,6 +11,7 @@ export class VideoProgressBarComponent {
   @Input() currentTime: number = 0;
   @Input() duration: number = 0;
   @Output() seek = new EventEmitter<number>();
+  @Output() draggingChange = new EventEmitter<boolean>();
 
   @ViewChild('progressBar', { static: false }) progressBar!: ElementRef<HTMLDivElement>;
 
@@ -51,12 +52,60 @@ export class VideoProgressBarComponent {
     return `${minutes}:${secs.toString().padStart(2, '0')}`;
   }
 
+  onProgressBarKeyDown(event: KeyboardEvent): void {
+    const handledKeys = [
+      'ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown',
+      'PageUp', 'PageDown', 'Home', 'End'
+    ];
+    if (!handledKeys.includes(event.key)) {
+      return;
+    }
+
+    event.preventDefault();
+    event.stopPropagation();
+
+    if (!isFinite(this.duration) || this.duration <= 0) {
+      return;
+    }
+
+    const step = event.shiftKey ? 10 : 5;
+    let newTime = this.currentTime;
+
+    switch (event.key) {
+      case 'ArrowLeft':
+      case 'ArrowDown':
+        newTime = this.currentTime - step;
+        break;
+      case 'ArrowRight':
+      case 'ArrowUp':
+        newTime = this.currentTime + step;
+        break;
+      case 'PageDown':
+        newTime = this.currentTime - 10;
+        break;
+      case 'PageUp':
+        newTime = this.currentTime + 10;
+        break;
+      case 'Home':
+        newTime = 0;
+        break;
+      case 'End':
+        newTime = this.duration;
+        break;
+    }
+
+    newTime = Math.max(0, Math.min(this.duration, newTime));
+    this.currentTime = newTime;
+    this.seek.emit(newTime);
+  }
+
   onProgressBarClick(event: MouseEvent): void {
     this.seekToPosition(event);
   }
 
   onProgressBarMouseDown(event: MouseEvent): void {
     this.isDragging = true;
+    this.draggingChange.emit(true);
     this.seekToPosition(event);
   }
 
@@ -69,6 +118,9 @@ export class VideoProgressBarComponent {
   }
 
   onMouseUp(): void {
+    if (this.isDragging) {
+      this.draggingChange.emit(false);
+    }
     this.isDragging = false;
   }
 
@@ -78,6 +130,9 @@ export class VideoProgressBarComponent {
 
   onMouseLeave(): void {
     this.showPreview = false;
+    if (this.isDragging) {
+      this.draggingChange.emit(false);
+    }
     this.isDragging = false;
   }
 

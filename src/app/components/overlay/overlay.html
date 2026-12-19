@@ -1,21 +1,31 @@
 <div class="overlay-container">
-  @if (weatherData) {
-    <div class="weather-display">
-      <app-weather-icon [weatherCode]="weatherData.weatherCode" [size]="32"></app-weather-icon>
-      <div class="weather-text">
-        <div class="temperature">{{ temperatureText }}</div>
-        <div class="feels-like">{{ feelsLikeText }}</div>
-      </div>
-    </div>
-  }
-
-  <div class="time-display">
-    {{ formattedTime }}
+  <div class="watermark" [class.dimmed]="controlsVisible" aria-hidden="true">
+    <span class="onair-dot"></span>
+    <span class="watermark-text">LOCAL TV</span>
   </div>
 
-  @if (weatherError) {
-    <div class="error-message">
-      {{ weatherError }}
-    </div>
-  }
+  <div
+    class="tv-label"
+    [class.has-icon]="showWeatherIcon"
+    role="img"
+    [attr.aria-label]="ariaLabel"
+    [attr.aria-describedby]="tooltipText ? 'tv-label-details' : null"
+  >
+    @if (holidayEmoji) {
+      <span class="holiday" aria-hidden="true">{{ holidayEmoji }}</span>
+    }
+    <span class="time">{{ timeText }}</span>
+    @if (showWeatherIcon) {
+      <app-weather-icon
+        class="weather-icon"
+        [weatherCode]="weatherData!.weatherCode"
+        [monochrome]="true"
+        aria-hidden="true"
+      ></app-weather-icon>
+    }
+    <span class="temperature">{{ temperatureText }}</span>
+    @if (tooltipText) {
+      <span id="tv-label-details" class="sr-only">{{ tooltipText }}</span>
+    }
+  </div>
 </div>

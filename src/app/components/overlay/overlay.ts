@@ -1,4 +1,11 @@
-import { Component, OnInit, OnDestroy, ChangeDetectorRef } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ChangeDetectorRef,
+  Input,
+  HostBinding
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ClockService } from '../../services/clock.service';
 import { WeatherService, WeatherData } from '../../services/weather.service';
@@ -12,13 +19,13 @@ import { Subscription } from 'rxjs';
   styleUrl: './overlay.css'
 })
 export class OverlayComponent implements OnInit, OnDestroy {
+  @Input() @HostBinding('class.controls-visible') controlsVisible = false;
+
   currentTime: Date = new Date();
   weatherData: WeatherData | null = null;
-  weatherError: string | null = null;
 
   private clockSubscription?: Subscription;
   private weatherSubscription?: Subscription;
-  private weatherErrorSubscription?: Subscription;
 
   constructor(
     private clockService: ClockService,
@@ -38,11 +45,6 @@ export class OverlayComponent implements OnInit, OnDestroy {
       this.weatherData = data;
       this.cdr.markForCheck();
     });
-
-    this.weatherErrorSubscription = this.weatherService.error$.subscribe(error => {
-      this.weatherError = error;
-      this.cdr.markForCheck();
-    });
   }
 
   ngOnDestroy(): void {
@@ -51,42 +53,79 @@ export class OverlayComponent implements OnInit, OnDestroy {
 
     this.clockSubscription?.unsubscribe();
     this.weatherSubscription?.unsubscribe();
-    this.weatherErrorSubscription?.unsubscribe();
   }
 
-  get formattedTime(): string {
-    const time = this.clockService.formatTime(this.currentTime, false);
+  get timeText(): string {
+    return this.clockService.formatTime(this.currentTime, false);
+  }
+
+  get holidayEmoji(): string | null {
     const day = this.currentTime.getDate();
-    const month = this.currentTime.getMonth() + 1; // getMonth() retorna 0-11
+    const month = this.currentTime.getMonth() + 1;
 
     if (month === 12 && (day === 24 || day === 25)) {
-      return `🎄 ${time}`;
+      return '🎄';
     }
 
     if ((month === 12 && day === 31) || (month === 1 && day === 1)) {
-      return `🎆 ${time}`;
+      return '🎆';
     }
 
-    return time;
+    return null;
+  }
+
+  get hasValidWeather(): boolean {
+    return (
+      !!this.weatherData &&
+      !this.weatherData.isFallback &&
+      typeof this.weatherData.temperature === 'number' &&
+      isFinite(this.weatherData.temperature) &&
+      this.weatherData.temperature !== 999
+    );
+  }
+
+  get hasFallbackTemperature(): boolean {
+    return !this.hasValidWeather;
+  }
+
+  get temperatureNumber(): string | null {
+    if (!this.hasValidWeather || !this.weatherData) {
+      return null;
+    }
+    return this.weatherData.temperature.toFixed(1);
   }
 
   get temperatureText(): string {
-    if (this.weatherData) {
-      if (this.weatherData.temperature === 999) {
-        return '🔥 999°C';
-      }
-      return `${this.weatherData.temperature}°C`;
+    if (!this.hasValidWeather || !this.weatherData) {
+      return '--°';
     }
-    return '--°C';
+    return `${this.weatherData.temperature.toFixed(1)}°`;
   }
 
-  get feelsLikeText(): string {
-    if (this.weatherData) {
-      if (this.weatherData.feelsLike === 999) {
-        return '🔥 ST: 999°C';
-      }
-      return `ST: ${this.weatherData.feelsLike}°C`;
+  get showWeatherIcon(): boolean {
+    return this.hasValidWeather && this.weatherData!.weatherCode >= 0;
+  }
+
+  get ariaLabel(): string {
+    const temp = this.temperatureNumber;
+    const tempLabel = temp
+      ? `temperatura ${temp} grados`
+      : 'temperatura no disponible';
+    return `Hora ${this.timeText}, ${tempLabel}`;
+  }
+
+  get tooltipText(): string | null {
+    if (!this.hasValidWeather || !this.weatherData) {
+      return null;
     }
-    return 'ST: --°C';
+
+    const parts: string[] = [];
+    if (typeof this.weatherData.feelsLike === 'number' && this.weatherData.feelsLike !== 999) {
+      parts.push(`Sensación térmica: ${this.weatherData.feelsLike.toFixed(1)}°`);
+    }
+    if (this.weatherData.location) {
+      parts.push(this.weatherData.location);
+    }
+    return parts.length > 0 ? parts.join(' · ') : null;
   }
 }

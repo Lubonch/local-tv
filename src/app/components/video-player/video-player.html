@@ -1,8 +1,13 @@
 <div class="video-container"
+     [class.controls-hidden]="!showControls"
      (keydown)="onKeyPress($event)"
      (mousemove)="onMouseMove()"
      (mouseenter)="onMouseEnter()"
      (mouseleave)="onMouseLeave()"
+     (pointerdown)="onContainerPointerDown($event)"
+     (click)="onContainerClick($event)"
+     (focusin)="onFocusIn($event)"
+     (focusout)="onFocusOut()"
      tabindex="0">
   @if (currentVideo) {
     <video
@@ -16,46 +21,85 @@
     </video>
   }
 
+  @if (isLoading && !error) {
+    <div class="tuning-loading" aria-hidden="true">SINTONIZANDO…</div>
+  }
+
   @if (error) {
-    <div class="error-message">
-      {{ error }}
+    <div class="signal-error" role="alert">
+      <div class="signal-title">
+        <span class="signal-dot" aria-hidden="true"></span>
+        SIN SEÑAL
+      </div>
+      <p class="signal-detail">{{ error }}</p>
+      <div class="signal-actions">
+        <button type="button" class="signal-btn primary" (click)="loadNextVideo()">
+          SIGUIENTE VIDEO
+        </button>
+        <button type="button" class="signal-btn ghost" (click)="onChangeFolder()">
+          CAMBIAR CARPETA
+        </button>
+      </div>
     </div>
   }
 
-  @if (isLoading) {
-    <div class="loading-message">
-      Cargando video...
-    </div>
-  }
+  @if (showControls && !error) {
+    <div class="top-scrim" aria-hidden="true"></div>
 
-  @if (showControls) {
     <div class="controls-overlay">
-      <button class="change-folder-btn" (click)="onChangeFolder()">
-        Cambiar Carpeta
-      </button>
       <app-volume-control
         [volume]="volume"
         [isMuted]="isMuted"
         (volumeChange)="onVolumeChange($event)"
         (muteToggle)="onMuteToggle()">
       </app-volume-control>
+
+      <button
+        type="button"
+        class="osd-control change-folder-btn"
+        (click)="onChangeFolder()"
+        aria-label="Cambiar carpeta"
+        title="Cambiar carpeta">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <path
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            d="M3.5 6.5A1.5 1.5 0 0 1 5 5h4l2 2h8a1.5 1.5 0 0 1 1.5 1.5v9A1.5 1.5 0 0 1 19 19H5a1.5 1.5 0 0 1-1.5-1.5v-11z" />
+        </svg>
+        <span class="change-folder-text">Cambiar carpeta</span>
+      </button>
     </div>
   }
 
-  @if (showControls && currentVideo) {
+  @if (showControls && currentVideo && !error) {
     <app-video-info-overlay
       [videoName]="currentVideo.name"
       [showInfo]="showControls">
     </app-video-info-overlay>
   }
 
-  @if (showControls && currentVideo) {
+  @if (showControls && currentVideo && !error) {
     <app-video-progress-bar
       [currentTime]="currentTime"
       [duration]="duration"
-      (seek)="onSeek($event)">
+      (seek)="onSeek($event)"
+      (draggingChange)="onProgressDragging($event)">
     </app-video-progress-bar>
   }
 
-  <app-overlay></app-overlay>
+  @if (bannerName) {
+    <div
+      class="channel-banner"
+      [class.banner-visible]="showChannelBanner"
+      role="status"
+      aria-live="polite">
+      <span class="banner-eyebrow">AHORA</span>
+      <span class="banner-name">{{ bannerName }}</span>
+    </div>
+  }
+
+  <app-overlay [controlsVisible]="showControls && !error"></app-overlay>
 </div>

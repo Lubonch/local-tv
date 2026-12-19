@@ -10,9 +10,17 @@
 
   <div #progressBar
        class="progress-bar"
+       role="slider"
+       tabindex="0"
+       aria-label="Progreso del video"
+       [attr.aria-valuemin]="0"
+       [attr.aria-valuemax]="duration"
+       [attr.aria-valuenow]="currentTime"
+       [attr.aria-valuetext]="currentTimeFormatted + ' de ' + durationFormatted"
        (click)="onProgressBarClick($event)"
        (mousedown)="onProgressBarMouseDown($event)"
-       (mouseenter)="onMouseEnter()">
+       (mouseenter)="onMouseEnter()"
+       (keydown)="onProgressBarKeyDown($event)">
 
     <div class="progress-filled" [style.width.%]="progressPercentage"></div>
 

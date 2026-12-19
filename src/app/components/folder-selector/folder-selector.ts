@@ -19,6 +19,8 @@ export class FolderSelectorComponent implements OnInit {
   isSupported: boolean = true;
   error: string | null = null;
   videoCount: number = 0;
+  finalized: boolean = false;
+  private lastAttemptedFolder: number = 0;
 
   // Mantener la última lista de videos escaneados para poder finalizar después
   lastScannedVideos: VideoFile[] = [];
@@ -57,6 +59,7 @@ export class FolderSelectorComponent implements OnInit {
 
   async onSelectFolder(folderIndex?: number): Promise<void> {
     const targetFolderIndex = folderIndex !== undefined ? folderIndex : 0;
+    this.lastAttemptedFolder = targetFolderIndex;
 
     try {
       this.isLoading = true;
@@ -117,8 +120,9 @@ export class FolderSelectorComponent implements OnInit {
       const videos = await this.fileSystemService.scanForVideos(
         folderIndices, // Escanear solo las carpetas especificadas
         (current, total) => {
-          this.loadingProgress = 30 + Math.floor((current / Math.max(current, 1)) * 60);
-          this.loadingMessage = `Encontrados ${current} videos...`;
+          const safeTotal = Math.max(total, 1);
+          this.loadingProgress = Math.min(90, 30 + Math.floor((current / safeTotal) * 60));
+          this.loadingMessage = `Encontrados ${current} de ${total} videos...`;
         }
       );
 
@@ -166,6 +170,7 @@ export class FolderSelectorComponent implements OnInit {
       { selected: false, videoCount: 0 },
       { selected: false, videoCount: 0 }
     ];
+    this.finalized = false;
     this.cdr.detectChanges();
     await this.onSelectFolder(0);
   }
@@ -174,10 +179,21 @@ export class FolderSelectorComponent implements OnInit {
     this.isLoading = false;
     this.loadingProgress = 0;
     this.loadingMessage = 'Cargando...';
+    this.finalized = false;
+    this.videoCount = 0;
+    this.lastScannedVideos = [];
+    this.folderStates = [
+      { selected: false, videoCount: 0 },
+      { selected: false, videoCount: 0 }
+    ];
     await this.storageService.clearAllDirectoryHandles();
     this.fileSystemService.clearAllDirectoryHandles();
     this.error = null;
     this.cdr.detectChanges();
+  }
+
+  async retrySelection(): Promise<void> {
+    await this.onSelectFolder(this.lastAttemptedFolder);
   }
 
   async onSelectSecondFolder(): Promise<void> {
@@ -192,10 +208,12 @@ export class FolderSelectorComponent implements OnInit {
 
       this.playlistService.loadPlaylist(videos);
       this.loadingProgress = 100;
+      this.finalized = true;
       this.cdr.detectChanges();
 
       // Asegurar que ya no estamos en estado de carga
       this.isLoading = false;
+      this.cdr.detectChanges();
 
       setTimeout(() => {
         this.folderSelected.emit();

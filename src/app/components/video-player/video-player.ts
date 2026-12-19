@@ -1,4 +1,12 @@
-import { Component, OnInit, OnDestroy, ViewChild, ElementRef, AfterViewInit } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ViewChild,
+  ElementRef,
+  AfterViewInit,
+  ChangeDetectorRef
+} from '@angular/core';
 import { PlaylistService } from '../../services/playlist.service';
 import { VideoFile } from '../../services/file-system.service';
 import { StorageService } from '../../services/storage.service';
@@ -27,6 +35,19 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
   private maxConsecutiveErrors: number = 3;
   showControls: boolean = false;
   private hideControlsTimeout: any;
+  private controlsHideDelay: number = 2500;
+  private isProgressDragging: boolean = false;
+  private hasFocusWithin: boolean = false;
+  private pointerDownShowedControls: boolean = false;
+  private lastMoveShowTime: number = 0;
+  private errorAutoSkipTimeout: any;
+  private errorAutoSkipDelay: number = 4000;
+
+  bannerName: string = '';
+  showChannelBanner: boolean = false;
+  private bannerStayTimer: any;
+  private bannerRemoveTimer: any;
+  private bannerRevealTimer: any;
 
   currentTime: number = 0;
   duration: number = 0;
@@ -40,7 +61,9 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
   constructor(
     private playlistService: PlaylistService,
     private storageService: StorageService,
-    private logger: LoggerService
+    private logger: LoggerService,
+    private cdr: ChangeDetectorRef,
+    private elementRef: ElementRef
   ) { }
 
   ngOnInit(): void {
@@ -62,9 +85,14 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
     if (this.hideControlsTimeout) {
       clearTimeout(this.hideControlsTimeout);
     }
+    if (this.errorAutoSkipTimeout) {
+      clearTimeout(this.errorAutoSkipTimeout);
+    }
+    this.clearBannerTimers();
   }
 
   loadNextVideo(): void {
+    this.clearErrorAutoSkip();
     const nextVideo = this.playlistService.getNextVideo();
     if (nextVideo) {
       if (this.currentVideoUrl) {
@@ -75,25 +103,44 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
       this.currentVideoUrl = URL.createObjectURL(nextVideo.file);
       this.error = null;
       this.isLoading = true;
+      this.currentTime = 0;
+      this.duration = 0;
 
       // Reset volume to 100% when changing video
       this.onVolumeChange(100);
 
+      this.showChannelBannerFor(nextVideo.name);
       this.preloadNextVideo();
+      this.cdr.markForCheck();
     } else {
       if (this.errorCount >= this.maxConsecutiveErrors) {
-        this.error = 'Demasiados errores consecutivos. Verifica que los videos sean válidos.';
+        this.error = 'Demasiados errores consecutivos. Verificá que los archivos sean videos válidos.';
       } else {
-        this.error = 'No hay videos disponibles';
+        this.error = 'No hay videos disponibles.';
       }
+      this.isLoading = false;
+      this.cdr.markForCheck();
     }
   }
 
   loadPreviousVideo(): void {
+    this.clearErrorAutoSkip();
     const previousVideo = this.playlistService.getPreviousVideo();
     if (previousVideo) {
+      if (this.currentVideoUrl) {
+        URL.revokeObjectURL(this.currentVideoUrl);
+      }
+
       this.currentVideo = previousVideo;
+      this.currentVideoUrl = URL.createObjectURL(previousVideo.file);
       this.error = null;
+      this.isLoading = true;
+      this.currentTime = 0;
+      this.duration = 0;
+
+      this.showChannelBannerFor(previousVideo.name);
+      this.preloadNextVideo();
+      this.cdr.markForCheck();
     }
   }
 
@@ -104,32 +151,49 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
   onVideoError(event: Event): void {
     this.logger.error('Error cargando video:', this.currentVideo?.name);
     this.errorCount++;
+    this.isLoading = false;
+    this.hideControlsNow();
+    this.hideChannelBanner();
 
     if (this.errorCount >= this.maxConsecutiveErrors) {
-      this.error = `Demasiados errores consecutivos (${this.errorCount}). Verifica que los archivos de video sean válidos.`;
-      return;
+      this.error = 'Demasiados errores consecutivos. Verificá que los archivos sean videos válidos.';
+      this.clearErrorAutoSkip();
+    } else {
+      this.error = `No se pudo reproducir "${this.currentVideo?.name}". Verificá el formato o códec del archivo.`;
+      this.scheduleErrorAutoSkip();
     }
+    this.cdr.markForCheck();
+  }
 
-    this.error = `Error cargando "${this.currentVideo?.name}". Saltando al siguiente...`;
-
-    setTimeout(() => {
+  private scheduleErrorAutoSkip(): void {
+    this.clearErrorAutoSkip();
+    this.errorAutoSkipTimeout = setTimeout(() => {
+      this.errorAutoSkipTimeout = null;
       this.loadNextVideo();
-    }, 1500);
+    }, this.errorAutoSkipDelay);
+  }
+
+  private clearErrorAutoSkip(): void {
+    if (this.errorAutoSkipTimeout) {
+      clearTimeout(this.errorAutoSkipTimeout);
+      this.errorAutoSkipTimeout = null;
+    }
   }
 
   onVideoLoaded(): void {
+    this.clearErrorAutoSkip();
     this.isLoading = false;
     this.errorCount = 0;
+    this.error = null;
 
     const video = this.videoElement?.nativeElement;
     if (video) {
       // Verificar si el video tiene dimensiones (problema común con H.265)
       if (video.videoWidth === 0 || video.videoHeight === 0) {
         this.logger.warn('Video cargado pero sin dimensiones - posible problema de codec H.265');
-        this.error = `El video "${this.currentVideo?.name}" parece estar codificado en H.265. ` +
-                    `Si usas Edge en Linux con h265ify, verifica que la extensión esté habilitada. ` +
-                    `Como alternativa, convierte el video a H.264: ffmpeg -i video.mp4 -c:v libx264 -c:a copy video_h264.mp4`;
-        this.loadNextVideo();
+        this.error = `El video "${this.currentVideo?.name}" parece estar codificado en H.265. Convertilo a H.264 para reproducirlo.`;
+        this.isLoading = false;
+        this.cdr.markForCheck();
         return;
       }
 
@@ -141,6 +205,7 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
         this.logger.error('Error al reproducir video:', error);
       });
     }
+    this.cdr.markForCheck();
   }
 
   private startTimeUpdate(): void {
@@ -153,6 +218,7 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
       if (video && !isNaN(video.currentTime)) {
         this.currentTime = video.currentTime;
         this.duration = video.duration || 0;
+        this.cdr.markForCheck();
       }
     }, 100);
   }
@@ -200,28 +266,34 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
     const video = this.videoElement?.nativeElement;
     if (!video) return;
 
+    this.clearErrorAutoSkip();
+
+    if (event.shiftKey && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
+      event.preventDefault();
+      this.hideControlsNow();
+      this.hideChannelBanner();
+      if (event.key === 'ArrowRight') {
+        this.loadNextVideo();
+      } else {
+        this.loadPreviousVideo();
+      }
+      return;
+    }
+
+    this.showControlsTemporarily();
+
     switch(event.key) {
       case ' ':
         event.preventDefault();
         this.togglePlayPause();
         break;
       case 'ArrowRight':
-        if (event.shiftKey) {
-          event.preventDefault();
-          this.loadNextVideo();
-        } else {
-          event.preventDefault();
-          this.seek(5);
-        }
+        event.preventDefault();
+        this.seek(5);
         break;
       case 'ArrowLeft':
-        if (event.shiftKey) {
-          event.preventDefault();
-          this.loadPreviousVideo();
-        } else {
-          event.preventDefault();
-          this.seek(-5);
-        }
+        event.preventDefault();
+        this.seek(-5);
         break;
       case 'ArrowUp':
         event.preventDefault();
@@ -284,30 +356,225 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
     }
   }
 
+  private isInteractiveTarget(target: HTMLElement | null): boolean {
+    return !!target && !!target.closest(
+      'button, input, app-volume-control, app-video-progress-bar, .progress-container, .progress-bar, .signal-actions'
+    );
+  }
+
   onMouseMove(): void {
-    this.showControls = true;
-
-    if (this.hideControlsTimeout) {
-      clearTimeout(this.hideControlsTimeout);
+    if (this.error) return;
+    if (!this.showControls) {
+      this.lastMoveShowTime = Date.now();
     }
-
-    this.hideControlsTimeout = setTimeout(() => {
-      this.showControls = false;
-    }, 3000);
+    this.showControlsTemporarily();
   }
 
   onMouseEnter(): void {
-    this.showControls = true;
+    this.showControlsTemporarily();
   }
 
   onMouseLeave(): void {
-    this.showControls = false;
+    this.scheduleHideControls();
+  }
+
+  onContainerPointerDown(event: PointerEvent): void {
+    if (this.error) return;
+    const target = event.target as HTMLElement | null;
+    if (this.isInteractiveTarget(target)) {
+      return;
+    }
+    const shownByRecentMove =
+      this.lastMoveShowTime > 0 && Date.now() - this.lastMoveShowTime < 500;
+    this.pointerDownShowedControls = !this.showControls || shownByRecentMove;
+    if (!this.showControls) {
+      this.showControlsTemporarily();
+    } else if (!shownByRecentMove) {
+      this.scheduleHideControls();
+    }
+  }
+
+  onContainerClick(event: MouseEvent): void {
+    if (this.error) return;
+    const target = event.target as HTMLElement | null;
+    if (this.isInteractiveTarget(target)) {
+      return;
+    }
+
+    const shownByRecentMove =
+      this.lastMoveShowTime > 0 && Date.now() - this.lastMoveShowTime < 500;
+    const shouldShow =
+      this.pointerDownShowedControls || shownByRecentMove || !this.showControls;
+    this.pointerDownShowedControls = false;
+    this.lastMoveShowTime = 0;
+
+    if (shouldShow) {
+      this.showControlsTemporarily();
+    } else {
+      this.hideControlsNow();
+    }
+    this.clearErrorAutoSkip();
+    this.hideChannelBanner();
+  }
+
+  private isRealControlFocus(target: EventTarget | null): boolean {
+    const container = this.elementRef.nativeElement as HTMLElement;
+    if (!(target instanceof HTMLElement) || target === container) {
+      return false;
+    }
+    if (!container.contains(target)) {
+      return false;
+    }
+    if (!target.matches('button, input, select, textarea, a[href], [role="slider"]')) {
+      return false;
+    }
+    // Mouse clicks focus buttons too; only pause auto-hide for keyboard focus
+    // so controls still hide after pointer interaction.
+    return target.matches(':focus-visible');
+  }
+
+  onFocusIn(event: FocusEvent): void {
+    if (this.error) {
+      this.hasFocusWithin = this.isRealControlFocus(event.target);
+      return;
+    }
+    this.hasFocusWithin = this.isRealControlFocus(event.target);
+    this.showControls = true;
     if (this.hideControlsTimeout) {
       clearTimeout(this.hideControlsTimeout);
+      this.hideControlsTimeout = null;
+    }
+    if (!this.hasFocusWithin) {
+      this.scheduleHideControls();
+    }
+    this.hideChannelBanner();
+    this.cdr.markForCheck();
+  }
+
+  onFocusOut(): void {
+    setTimeout(() => {
+      const active = document.activeElement;
+      this.hasFocusWithin = this.isRealControlFocus(active);
+      if (!this.hasFocusWithin) {
+        this.scheduleHideControls();
+      }
+    }, 0);
+  }
+
+  onProgressDragging(dragging: boolean): void {
+    this.isProgressDragging = dragging;
+    if (dragging) {
+      if (this.hideControlsTimeout) {
+        clearTimeout(this.hideControlsTimeout);
+        this.hideControlsTimeout = null;
+      }
+      this.showControls = true;
+    } else {
+      this.scheduleHideControls();
+    }
+    this.cdr.markForCheck();
+  }
+
+  private showControlsTemporarily(): void {
+    if (this.error) return;
+    this.showControls = true;
+    this.scheduleHideControls();
+    this.hideChannelBanner();
+    this.cdr.markForCheck();
+  }
+
+  private scheduleHideControls(): void {
+    if (this.hideControlsTimeout) {
+      clearTimeout(this.hideControlsTimeout);
+      this.hideControlsTimeout = null;
+    }
+    if (this.isProgressDragging || this.hasFocusWithin) {
+      return;
+    }
+    this.hideControlsTimeout = setTimeout(() => {
+      this.hideControlsTimeout = null;
+      this.showControls = false;
+      this.cdr.markForCheck();
+    }, this.controlsHideDelay);
+  }
+
+  private hideControlsNow(): void {
+    if (this.hideControlsTimeout) {
+      clearTimeout(this.hideControlsTimeout);
+      this.hideControlsTimeout = null;
+    }
+    this.showControls = false;
+    this.cdr.markForCheck();
+  }
+
+  private showChannelBannerFor(name: string): void {
+    this.clearBannerTimers();
+
+    if (this.showControls) {
+      this.bannerName = '';
+      this.showChannelBanner = false;
+      return;
+    }
+
+    this.bannerName = name;
+    this.showChannelBanner = false;
+    this.cdr.markForCheck();
+
+    this.bannerRevealTimer = setTimeout(() => {
+      this.showChannelBanner = true;
+      this.cdr.markForCheck();
+    }, 16);
+
+    this.bannerStayTimer = setTimeout(() => {
+      this.hideChannelBanner();
+    }, 2500 + 16);
+  }
+
+  private hideChannelBanner(): void {
+    if (this.bannerStayTimer) {
+      clearTimeout(this.bannerStayTimer);
+      this.bannerStayTimer = null;
+    }
+    if (this.bannerRevealTimer) {
+      clearTimeout(this.bannerRevealTimer);
+      this.bannerRevealTimer = null;
+    }
+    if (this.bannerRemoveTimer) {
+      clearTimeout(this.bannerRemoveTimer);
+      this.bannerRemoveTimer = null;
+    }
+
+    if (!this.showChannelBanner && !this.bannerName) {
+      return;
+    }
+
+    this.showChannelBanner = false;
+    this.cdr.markForCheck();
+
+    this.bannerRemoveTimer = setTimeout(() => {
+      this.bannerName = '';
+      this.bannerRemoveTimer = null;
+      this.cdr.markForCheck();
+    }, 300);
+  }
+
+  private clearBannerTimers(): void {
+    if (this.bannerStayTimer) {
+      clearTimeout(this.bannerStayTimer);
+      this.bannerStayTimer = null;
+    }
+    if (this.bannerRemoveTimer) {
+      clearTimeout(this.bannerRemoveTimer);
+      this.bannerRemoveTimer = null;
+    }
+    if (this.bannerRevealTimer) {
+      clearTimeout(this.bannerRevealTimer);
+      this.bannerRevealTimer = null;
     }
   }
 
   onChangeFolder(): void {
+    this.clearErrorAutoSkip();
     if (this.currentVideoUrl) {
       URL.revokeObjectURL(this.currentVideoUrl);
     }
@@ -319,12 +586,14 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
     this.isMuted = newVolume === 0;
     this.applyVolume();
     this.saveVolume();
+    this.cdr.markForCheck();
   }
 
   onMuteToggle(): void {
     this.isMuted = !this.isMuted;
     this.applyVolume();
     localStorage.setItem(this.MUTE_STORAGE_KEY, JSON.stringify(this.isMuted));
+    this.cdr.markForCheck();
   }
 
   private loadVolume(): void {
@@ -356,4 +625,3 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
     this.onVolumeChange(newVolume);
   }
 }
-

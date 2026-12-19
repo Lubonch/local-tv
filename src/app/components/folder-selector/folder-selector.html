@@ -1,72 +1,79 @@
 <div class="folder-selector-container">
   <div class="content">
-    <h1 class="title">Local TV</h1>
-    <p class="subtitle">Tu canal personal de videos</p>
+    <header class="brand">
+      <h1 class="wordmark">LOCAL TV</h1>
+      <p class="eyebrow">TU CANAL PERSONAL</p>
+    </header>
 
-    @if (!isSupported) {
-      <div class="error-box">
-        <p>{{ error }}</p>
-      </div>
-    }
-
-    @if (isSupported) {
-      @if (!isLoading && !folderStates[0].selected) {
-        <div class="action-box">
-          <p class="instruction">Selecciona la primera carpeta con videos</p>
-          <button class="select-button" (click)="onSelectFolder(0)">
-            Seleccionar Primera Carpeta
-          </button>
-        </div>
-      }
-
-      @if (!isLoading && folderStates[0].selected && !folderStates[1].selected && videoCount > 0) {
-        <div class="action-box">
-          <p class="instruction">¡Encontramos {{ getTotalVideoCount() }} videos en la primera carpeta!</p>
-          <p class="small-text">¿Quieres agregar una segunda carpeta opcional?</p>
-          <div class="button-group">
-            <button class="select-button secondary" (click)="onSelectSecondFolder()">
-              Agregar Segunda Carpeta
-            </button>
-            <button class="skip-button" (click)="onSkipSecondFolder()">
-              Continuar con {{ getTotalVideoCount() }} videos
-            </button>
+    <section class="tuning">
+      @if (!isSupported) {
+        <div class="state-block state-error" role="alert">
+          <div class="state-title">
+            <span class="state-dot" aria-hidden="true"></span>
+            SIN SEÑAL
           </div>
+          <div class="state-rule" aria-hidden="true"></div>
+          <p class="state-detail">{{ error }}</p>
         </div>
-      }
-
-      @if (isLoading) {
-        <div class="loading-box">
-          <div class="spinner"></div>
+      } @else if (isLoading) {
+        <div class="state-block state-loading" aria-live="polite">
+          <div class="state-eyebrow">SINTONIZANDO…</div>
+          <div class="state-rule" aria-hidden="true"></div>
+          <div class="scan-bar">
+            <div class="scan-fill" [style.width.%]="loadingProgress"></div>
+          </div>
           <p class="loading-text">{{ loadingMessage }}</p>
-          <div class="progress-bar">
-            <div class="progress-fill" [style.width.%]="loadingProgress"></div>
+          <p class="scan-percent">{{ loadingProgress }}%</p>
+          <button type="button" class="text-button" (click)="cancelLoading()">
+            Cancelar
+          </button>
+        </div>
+      } @else if (error) {
+        <div class="state-block state-error" role="alert">
+          <div class="state-title">
+            <span class="state-dot" aria-hidden="true"></span>
+            SIN SEÑAL
           </div>
-          <p class="progress-percentage">{{ loadingProgress }}%</p>
-          <button class="cancel-button" (click)="cancelLoading()">
-            Cancelar y seleccionar manualmente
+          <div class="state-rule" aria-hidden="true"></div>
+          <p class="state-detail">{{ error }}</p>
+          <button type="button" class="tv-button primary" (click)="retrySelection()">
+            REINTENTAR
           </button>
         </div>
-      }
-
-      @if (error && !isLoading) {
-        <div class="error-box">
-          <p>{{ error }}</p>
-          <button class="retry-button" (click)="onSelectFolder(folderStates[0].selected ? 1 : 0)">
-            Intentar de nuevo
+      } @else if (!folderStates[0].selected) {
+        <div class="state-block">
+          <div class="state-title">SIN SEÑAL</div>
+          <div class="state-rule" aria-hidden="true"></div>
+          <p class="state-detail">Seleccioná una carpeta con videos para sintonizar.</p>
+          <button type="button" class="tv-button primary" (click)="onSelectFolder(0)">
+            ELEGIR CARPETA
           </button>
         </div>
-      }
-
-      @if (videoCount > 0 && !isLoading && folderStates[0].selected) {
-        <div class="success-box">
-          <p class="success-message">Se cargaron {{ getTotalVideoCount() }} videos</p>
-          @if (folderStates[1].selected) {
-            <p class="small-text">Carpeta 1: {{ folderStates[0].videoCount }} videos | Carpeta 2: {{ folderStates[1].videoCount }} videos</p>
-          } @else {
-            <p class="small-text">Iniciando reproducción...</p>
-          }
+      } @else if (!finalized && !folderStates[1].selected && videoCount > 0) {
+        <div class="state-block">
+          <div class="state-title">EN SINTONÍA</div>
+          <div class="state-rule" aria-hidden="true"></div>
+          <p class="state-detail">
+            {{ getTotalVideoCount() }} videos encontrados en la primera carpeta.
+          </p>
+          <p class="state-hint">¿Querés sumar una segunda carpeta?</p>
+          <div class="button-group">
+            <button type="button" class="tv-button primary" (click)="onSkipSecondFolder()">
+              CONTINUAR CON {{ getTotalVideoCount() }} VIDEOS
+            </button>
+            <button type="button" class="tv-button ghost" (click)="onSelectSecondFolder()">
+              AGREGAR SEGUNDA CARPETA
+            </button>
+          </div>
+        </div>
+      } @else if (videoCount > 0) {
+        <div class="state-block state-success">
+          <div class="state-title">EN SINTONÍA</div>
+          <div class="state-rule" aria-hidden="true"></div>
+          <p class="state-detail">{{ getTotalVideoCount() }} videos encontrados</p>
+          <p class="state-hint">Iniciando reproducción…</p>
         </div>
       }
-    }
+    </section>
   </div>
 </div>
