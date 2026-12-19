@@ -1,8 +1,50 @@
 <div class="volume-control"
      (mouseenter)="onMouseEnter()"
      (mouseleave)="onMouseLeave()">
-  <button class="volume-icon" (click)="toggleMute()">
-    {{ volumeIcon }}
+  <button
+    type="button"
+    class="osd-btn volume-btn"
+    (click)="toggleSlider()"
+    [attr.aria-label]="'Volumen ' + volume + '%'"
+    [attr.aria-expanded]="showSlider"
+    aria-haspopup="true"
+    title="Volumen">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4z" />
+      <path
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        stroke-linecap="round"
+        d="M16 8.5a5 5 0 0 1 0 7M18.8 6a8.5 8.5 0 0 1 0 12" />
+    </svg>
+  </button>
+
+  <button
+    type="button"
+    class="osd-btn mute-btn"
+    (click)="toggleMute()"
+    [attr.aria-label]="isMuted ? 'Activar sonido' : 'Silenciar'"
+    [attr.aria-pressed]="isMuted"
+    [attr.title]="isMuted ? 'Activar sonido' : 'Silenciar'">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+      <path fill="currentColor" d="M4 9v6h4l5 4V5L8 9H4z" />
+      @if (isMuted || volume === 0) {
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          d="M16 9l5 6M21 9l-5 6" />
+      } @else {
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          d="M16 8.5a5 5 0 0 1 0 7" />
+      }
+    </svg>
   </button>
 
   @if (showSlider) {
@@ -13,7 +55,9 @@
         max="400"
         [value]="volume"
         (input)="onVolumeChange($event)"
-        class="volume-slider">
+        class="volume-slider"
+        aria-label="Volumen"
+        [style.--volume-percent]="volume / 4 + '%'">
     </div>
   }
 </div>

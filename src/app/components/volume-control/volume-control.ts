@@ -16,18 +16,6 @@ export class VolumeControlComponent {
   showSlider: boolean = false;
   private sliderTimeout: any;
 
-  get volumeIcon(): string {
-    if (this.isMuted || this.volume === 0) {
-      return 'M';
-    } else if (this.volume < 33) {
-      return '🔈';
-    } else if (this.volume < 66) {
-      return '🔉';
-    } else {
-      return '🔊';
-    }
-  }
-
   onVolumeChange(event: Event): void {
     const target = event.target as HTMLInputElement;
     const newVolume = parseInt(target.value);
@@ -36,6 +24,10 @@ export class VolumeControlComponent {
 
   toggleMute(): void {
     this.muteToggle.emit();
+  }
+
+  toggleSlider(): void {
+    this.showSlider = !this.showSlider;
   }
 
   onMouseEnter(): void {

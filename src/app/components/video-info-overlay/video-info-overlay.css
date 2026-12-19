@@ -1,15 +1,13 @@
 .video-info-overlay {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
+  top: max(clamp(16px, 3vh, 40px), env(safe-area-inset-top));
+  left: max(clamp(16px, 3vw, 48px), env(safe-area-inset-left));
   display: flex;
   justify-content: flex-start;
-  padding: 16px 20px 40px;
-  background: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), transparent);
-  z-index: 960;
+  z-index: 300;
   pointer-events: none;
-  animation: fadeInInfo 180ms ease-out;
+  max-width: min(70%, calc(100vw - 240px));
+  animation: fadeInInfo var(--dur-fast) var(--ease-tv);
 }
 
 .video-name {
@@ -21,12 +19,11 @@
   font-size: 17px;
   font-weight: 600;
   letter-spacing: 0.01em;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
-  max-width: min(70%, calc(100% - 220px));
+  text-shadow: var(--osd-shadow);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  line-height: 40px;
+  line-height: 1.3;
 }
 
 @keyframes fadeInInfo {
@@ -40,12 +37,11 @@
 
 @media (max-width: 600px) {
   .video-info-overlay {
-    padding: 14px 16px 36px;
+    max-width: calc(100vw - 200px);
   }
 
   .video-name {
     font-size: 15px;
-    max-width: calc(100% - 180px);
   }
 }
 

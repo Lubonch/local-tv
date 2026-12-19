@@ -11,6 +11,7 @@ export class VideoProgressBarComponent {
   @Input() currentTime: number = 0;
   @Input() duration: number = 0;
   @Output() seek = new EventEmitter<number>();
+  @Output() draggingChange = new EventEmitter<boolean>();
 
   @ViewChild('progressBar', { static: false }) progressBar!: ElementRef<HTMLDivElement>;
 
@@ -57,6 +58,7 @@ export class VideoProgressBarComponent {
 
   onProgressBarMouseDown(event: MouseEvent): void {
     this.isDragging = true;
+    this.draggingChange.emit(true);
     this.seekToPosition(event);
   }
 
@@ -69,6 +71,9 @@ export class VideoProgressBarComponent {
   }
 
   onMouseUp(): void {
+    if (this.isDragging) {
+      this.draggingChange.emit(false);
+    }
     this.isDragging = false;
   }
 
@@ -78,6 +83,9 @@ export class VideoProgressBarComponent {
 
   onMouseLeave(): void {
     this.showPreview = false;
+    if (this.isDragging) {
+      this.draggingChange.emit(false);
+    }
     this.isDragging = false;
   }
 

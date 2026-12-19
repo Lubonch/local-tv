@@ -62,8 +62,12 @@ Está pensada para dejar de fondo mientras trabajás, estudiás o descansás.
 
 - **Reproducción aleatoria continua:** mezcla los videos y pasa al siguiente automáticamente.
 - **Hasta dos carpetas:** combiná dos directorios en una sola playlist.
-- **Overlay de hora y clima:** reloj en tiempo real y temperatura según tu ubicación, en un
-  rótulo legible sobre cualquier video (sin tarjetas ni fondos).
+- **Estética de canal (OSD):** bug de hora y clima, watermark `LOCAL TV`, controles y barra de
+  progreso que se ocultan solos (sin tarjetas ni blur sobre el video).
+- **Banner de cambio de canal:** al entrar un video nuevo aparece `AHORA` + nombre durante
+  unos segundos y cede si abrís los controles.
+- **Pantalla de sintonía:** estados `SIN SEÑAL`, `SINTONIZANDO…` y `EN SINTONÍA` al elegir
+  carpetas.
 - **Recuerda tus carpetas:** guarda los permisos en IndexedDB para no volver a seleccionarlas.
 - **Atajos de teclado:** control total sin mouse.
 - **Barra de progreso y volumen:** navegación y audio a mano.

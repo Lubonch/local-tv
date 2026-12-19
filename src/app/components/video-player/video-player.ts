@@ -1,4 +1,12 @@
-import { Component, OnInit, OnDestroy, ViewChild, ElementRef, AfterViewInit } from '@angular/core';
+import {
+  Component,
+  OnInit,
+  OnDestroy,
+  ViewChild,
+  ElementRef,
+  AfterViewInit,
+  ChangeDetectorRef
+} from '@angular/core';
 import { PlaylistService } from '../../services/playlist.service';
 import { VideoFile } from '../../services/file-system.service';
 import { StorageService } from '../../services/storage.service';
@@ -27,6 +35,15 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
   private maxConsecutiveErrors: number = 3;
   showControls: boolean = false;
   private hideControlsTimeout: any;
+  private controlsHideDelay: number = 2500;
+  private isProgressDragging: boolean = false;
+  private hasFocusWithin: boolean = false;
+
+  bannerName: string = '';
+  showChannelBanner: boolean = false;
+  private bannerStayTimer: any;
+  private bannerRemoveTimer: any;
+  private bannerRevealTimer: any;
 
   currentTime: number = 0;
   duration: number = 0;
@@ -40,7 +57,9 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
   constructor(
     private playlistService: PlaylistService,
     private storageService: StorageService,
-    private logger: LoggerService
+    private logger: LoggerService,
+    private cdr: ChangeDetectorRef,
+    private elementRef: ElementRef
   ) { }
 
   ngOnInit(): void {
@@ -62,6 +81,7 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
     if (this.hideControlsTimeout) {
       clearTimeout(this.hideControlsTimeout);
     }
+    this.clearBannerTimers();
   }
 
   loadNextVideo(): void {
@@ -75,17 +95,23 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
       this.currentVideoUrl = URL.createObjectURL(nextVideo.file);
       this.error = null;
       this.isLoading = true;
+      this.currentTime = 0;
+      this.duration = 0;
 
       // Reset volume to 100% when changing video
       this.onVolumeChange(100);
 
+      this.showChannelBannerFor(nextVideo.name);
       this.preloadNextVideo();
+      this.cdr.markForCheck();
     } else {
       if (this.errorCount >= this.maxConsecutiveErrors) {
-        this.error = 'Demasiados errores consecutivos. Verifica que los videos sean válidos.';
+        this.error = 'Demasiados errores consecutivos. Verificá que los archivos sean videos válidos.';
       } else {
-        this.error = 'No hay videos disponibles';
+        this.error = 'No hay videos disponibles.';
       }
+      this.isLoading = false;
+      this.cdr.markForCheck();
     }
   }
 
@@ -94,6 +120,8 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
     if (previousVideo) {
       this.currentVideo = previousVideo;
       this.error = null;
+      this.showChannelBannerFor(previousVideo.name);
+      this.cdr.markForCheck();
     }
   }
 
@@ -104,32 +132,29 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
   onVideoError(event: Event): void {
     this.logger.error('Error cargando video:', this.currentVideo?.name);
     this.errorCount++;
+    this.isLoading = false;
 
     if (this.errorCount >= this.maxConsecutiveErrors) {
-      this.error = `Demasiados errores consecutivos (${this.errorCount}). Verifica que los archivos de video sean válidos.`;
-      return;
+      this.error = 'Demasiados errores consecutivos. Verificá que los archivos sean videos válidos.';
+    } else {
+      this.error = `No se pudo reproducir "${this.currentVideo?.name}". Verificá el formato o códec del archivo.`;
     }
-
-    this.error = `Error cargando "${this.currentVideo?.name}". Saltando al siguiente...`;
-
-    setTimeout(() => {
-      this.loadNextVideo();
-    }, 1500);
+    this.cdr.markForCheck();
   }
 
   onVideoLoaded(): void {
     this.isLoading = false;
     this.errorCount = 0;
+    this.error = null;
 
     const video = this.videoElement?.nativeElement;
     if (video) {
       // Verificar si el video tiene dimensiones (problema común con H.265)
       if (video.videoWidth === 0 || video.videoHeight === 0) {
         this.logger.warn('Video cargado pero sin dimensiones - posible problema de codec H.265');
-        this.error = `El video "${this.currentVideo?.name}" parece estar codificado en H.265. ` +
-                    `Si usas Edge en Linux con h265ify, verifica que la extensión esté habilitada. ` +
-                    `Como alternativa, convierte el video a H.264: ffmpeg -i video.mp4 -c:v libx264 -c:a copy video_h264.mp4`;
-        this.loadNextVideo();
+        this.error = `El video "${this.currentVideo?.name}" parece estar codificado en H.265. Convertilo a H.264 para reproducirlo.`;
+        this.isLoading = false;
+        this.cdr.markForCheck();
         return;
       }
 
@@ -141,6 +166,7 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
         this.logger.error('Error al reproducir video:', error);
       });
     }
+    this.cdr.markForCheck();
   }
 
   private startTimeUpdate(): void {
@@ -153,6 +179,7 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
       if (video && !isNaN(video.currentTime)) {
         this.currentTime = video.currentTime;
         this.duration = video.duration || 0;
+        this.cdr.markForCheck();
       }
     }, 100);
   }
@@ -197,6 +224,8 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   onKeyPress(event: KeyboardEvent): void {
+    this.showControlsTemporarily();
+
     const video = this.videoElement?.nativeElement;
     if (!video) return;
 
@@ -285,25 +314,165 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   onMouseMove(): void {
-    this.showControls = true;
-
-    if (this.hideControlsTimeout) {
-      clearTimeout(this.hideControlsTimeout);
-    }
-
-    this.hideControlsTimeout = setTimeout(() => {
-      this.showControls = false;
-    }, 3000);
+    this.showControlsTemporarily();
   }
 
   onMouseEnter(): void {
-    this.showControls = true;
+    this.showControlsTemporarily();
   }
 
   onMouseLeave(): void {
-    this.showControls = false;
+    this.scheduleHideControls();
+  }
+
+  onContainerClick(event: MouseEvent): void {
+    const target = event.target as HTMLElement | null;
+    if (
+      target &&
+      target.closest(
+        'button, input, app-volume-control, app-video-progress-bar, .progress-container, .progress-bar, .signal-actions'
+      )
+    ) {
+      return;
+    }
+
+    if (this.showControls) {
+      this.hideControlsNow();
+    } else {
+      this.showControlsTemporarily();
+    }
+    this.hideChannelBanner();
+  }
+
+  onFocusIn(): void {
+    this.hasFocusWithin = true;
+    this.showControls = true;
     if (this.hideControlsTimeout) {
       clearTimeout(this.hideControlsTimeout);
+      this.hideControlsTimeout = null;
+    }
+    this.hideChannelBanner();
+    this.cdr.markForCheck();
+  }
+
+  onFocusOut(): void {
+    setTimeout(() => {
+      const active = document.activeElement as HTMLElement | null;
+      this.hasFocusWithin = !!active && this.elementRef.nativeElement.contains(active);
+      if (!this.hasFocusWithin) {
+        this.scheduleHideControls();
+      }
+    }, 0);
+  }
+
+  onProgressDragging(dragging: boolean): void {
+    this.isProgressDragging = dragging;
+    if (dragging) {
+      if (this.hideControlsTimeout) {
+        clearTimeout(this.hideControlsTimeout);
+        this.hideControlsTimeout = null;
+      }
+      this.showControls = true;
+    } else {
+      this.scheduleHideControls();
+    }
+    this.cdr.markForCheck();
+  }
+
+  private showControlsTemporarily(): void {
+    this.showControls = true;
+    this.scheduleHideControls();
+    this.hideChannelBanner();
+    this.cdr.markForCheck();
+  }
+
+  private scheduleHideControls(): void {
+    if (this.hideControlsTimeout) {
+      clearTimeout(this.hideControlsTimeout);
+      this.hideControlsTimeout = null;
+    }
+    if (this.isProgressDragging || this.hasFocusWithin) {
+      return;
+    }
+    this.hideControlsTimeout = setTimeout(() => {
+      this.hideControlsTimeout = null;
+      this.showControls = false;
+      this.cdr.markForCheck();
+    }, this.controlsHideDelay);
+  }
+
+  private hideControlsNow(): void {
+    if (this.hideControlsTimeout) {
+      clearTimeout(this.hideControlsTimeout);
+      this.hideControlsTimeout = null;
+    }
+    this.showControls = false;
+    this.cdr.markForCheck();
+  }
+
+  private showChannelBannerFor(name: string): void {
+    this.clearBannerTimers();
+
+    if (this.showControls) {
+      this.bannerName = '';
+      this.showChannelBanner = false;
+      return;
+    }
+
+    this.bannerName = name;
+    this.showChannelBanner = false;
+    this.cdr.markForCheck();
+
+    this.bannerRevealTimer = setTimeout(() => {
+      this.showChannelBanner = true;
+      this.cdr.markForCheck();
+    }, 16);
+
+    this.bannerStayTimer = setTimeout(() => {
+      this.hideChannelBanner();
+    }, 2500 + 16);
+  }
+
+  private hideChannelBanner(): void {
+    if (this.bannerStayTimer) {
+      clearTimeout(this.bannerStayTimer);
+      this.bannerStayTimer = null;
+    }
+    if (this.bannerRevealTimer) {
+      clearTimeout(this.bannerRevealTimer);
+      this.bannerRevealTimer = null;
+    }
+    if (this.bannerRemoveTimer) {
+      clearTimeout(this.bannerRemoveTimer);
+      this.bannerRemoveTimer = null;
+    }
+
+    if (!this.showChannelBanner && !this.bannerName) {
+      return;
+    }
+
+    this.showChannelBanner = false;
+    this.cdr.markForCheck();
+
+    this.bannerRemoveTimer = setTimeout(() => {
+      this.bannerName = '';
+      this.bannerRemoveTimer = null;
+      this.cdr.markForCheck();
+    }, 300);
+  }
+
+  private clearBannerTimers(): void {
+    if (this.bannerStayTimer) {
+      clearTimeout(this.bannerStayTimer);
+      this.bannerStayTimer = null;
+    }
+    if (this.bannerRemoveTimer) {
+      clearTimeout(this.bannerRemoveTimer);
+      this.bannerRemoveTimer = null;
+    }
+    if (this.bannerRevealTimer) {
+      clearTimeout(this.bannerRevealTimer);
+      this.bannerRevealTimer = null;
     }
   }
 
@@ -319,12 +488,14 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
     this.isMuted = newVolume === 0;
     this.applyVolume();
     this.saveVolume();
+    this.cdr.markForCheck();
   }
 
   onMuteToggle(): void {
     this.isMuted = !this.isMuted;
     this.applyVolume();
     localStorage.setItem(this.MUTE_STORAGE_KEY, JSON.stringify(this.isMuted));
+    this.cdr.markForCheck();
   }
 
   private loadVolume(): void {
@@ -356,4 +527,3 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
     this.onVolumeChange(newVolume);
   }
 }
-
