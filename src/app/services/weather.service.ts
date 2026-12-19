@@ -186,6 +186,7 @@ export class WeatherService {
       this.weatherDataSubject.next(weatherData);
       this.errorSubject.next(null);
       this.weatherUnavailableSubject.next(false);
+      this.weatherIssueSubject.next(null);
       return; // ✅ Éxito con Open-Meteo
     } catch (error) {
       this.logger.error('Error obteniendo datos del clima con Open-Meteo:', error);
@@ -625,6 +626,7 @@ export class WeatherService {
 
     this.locationRequestId++;
     this.manualCitySubject.next(normalized);
+    this.weatherIssueSubject.next(null);
     try {
       localStorage.setItem(MANUAL_CITY_STORAGE_KEY, JSON.stringify(normalized));
     } catch (error) {

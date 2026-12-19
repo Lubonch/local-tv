@@ -266,6 +266,22 @@ describe('WeatherService', () => {
     expect(data!.temperature).toBe(999);
     expect(unavailable).toBeTrue();
     expect(issues[issues.length - 1]).toBe('weather-unavailable');
+
+    // Al recuperarse Open-Meteo se limpia el issue pendiente
+    const recovery = service.clearManualCity();
+    await settle();
+
+    expectOpenMeteo().flush(openMeteoResponse(22.1, 21.0));
+    expectBigDataCloud().flush({
+      city: 'Buenos Aires',
+      principalSubdivision: 'Ciudad Autónoma de Buenos Aires',
+      countryName: 'Argentina'
+    });
+    await recovery;
+
+    expect(unavailable).toBeFalse();
+    expect(issues[issues.length - 1]).toBeNull();
+    expect(service.getCurrentWeatherData()!.temperature).toBe(22);
     unavailableSub.unsubscribe();
     issueSub.unsubscribe();
   });
@@ -338,8 +354,12 @@ describe('WeatherService', () => {
     mockGeolocationDenied();
 
     let unavailable = false;
+    const issues: (WeatherIssue | null)[] = [];
     const unavailableSub = service.weatherUnavailable$.subscribe((value) => {
       unavailable = value;
+    });
+    const issueSub = service.weatherIssue$.subscribe((value) => {
+      issues.push(value);
     });
 
     const started = service.startWeatherUpdates();
@@ -354,6 +374,7 @@ describe('WeatherService', () => {
     await started;
 
     expect(unavailable).toBeTrue();
+    expect(issues[issues.length - 1]).toBe('no-location');
 
     const searchPromise = service.searchCities('Córdoba');
     const searchReq = httpMock.expectOne((req) => req.url.startsWith(GEOCODING_URL));
@@ -386,6 +407,7 @@ describe('WeatherService', () => {
     await applyPromise;
 
     expect(unavailable).toBeFalse();
+    expect(issues[issues.length - 1]).toBeNull();
     const data = service.getCurrentWeatherData();
     expect(data!.temperature).toBe(19);
     expect(data!.location).toBe('Córdoba, Argentina');
@@ -397,6 +419,7 @@ describe('WeatherService', () => {
     expect(stored.longitude).toBe(-64.1888);
     expect(service.getSavedCity()?.name).toBe('Córdoba');
     unavailableSub.unsubscribe();
+    issueSub.unsubscribe();
   });
 
   it('usa la ciudad manual guardada como ubicación preferida y permite limpiarla', async () => {
