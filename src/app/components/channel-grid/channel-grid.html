@@ -1,0 +1,63 @@
+<div class="grid-backdrop" (click)="onBackdropClick($event)" aria-hidden="true"></div>
+<section
+  #panel
+  class="grid-panel"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="channel-grid-title"
+  (keydown)="onKeyDown($event)"
+  (click)="onPanelClick($event)">
+  <header class="grid-header">
+    <div class="grid-heading">
+      <span class="grid-eyebrow">GRILLA</span>
+      <h2 id="channel-grid-title" class="grid-title">CANALES</h2>
+    </div>
+    <button
+      #closeButton
+      type="button"
+      class="grid-close"
+      (click)="onCloseClick($event)"
+      aria-label="Cerrar grilla de canales"
+      title="Cerrar grilla">
+      <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+        <path
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    </button>
+  </header>
+
+  <div class="grid-list" role="listbox" aria-label="Canales disponibles">
+    @for (channel of channels; track channel.index; let i = $index) {
+      <button
+        #channelOption
+        type="button"
+        class="grid-option"
+        [class.current]="channel.isCurrent"
+        role="option"
+        [attr.aria-selected]="channel.isCurrent"
+        [attr.aria-current]="channel.isCurrent ? 'true' : null"
+        [attr.tabindex]="i === 0 ? 0 : -1"
+        [attr.data-channel-index]="channel.index"
+        (click)="onSelect($event, channel.index)">
+        <span class="channel-number">CANAL {{ formatNumber(channel.channelNumber) }}</span>
+        <span class="channel-name" [title]="channel.name">{{ channel.title }}</span>
+        @if (channel.isCurrent) {
+          <span class="onair-tag">
+            <span class="onair-dot" aria-hidden="true"></span>
+            ON AIR
+          </span>
+        }
+      </button>
+    }
+  </div>
+
+  <footer class="grid-hint" aria-hidden="true">
+    <span>↑↓ NAVEGAR</span>
+    <span>ENTER VER</span>
+    <span>ESC CERRAR</span>
+  </footer>
+</section>

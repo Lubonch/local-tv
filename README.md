@@ -66,6 +66,9 @@ Está pensada para dejar de fondo mientras trabajás, estudiás o descansás.
   progreso que se ocultan solos (sin tarjetas ni blur sobre el video).
 - **Banner de cambio de canal:** al entrar un video nuevo aparece `AHORA` + nombre durante
   unos segundos y cede si abrís los controles.
+- **Grilla de canales:** el botón de tres líneas en los controles abre una guía estilo TV con
+  todos los videos de la playlist como canales (`CANAL 01`, `CANAL 02`…), el actual resaltado
+  `ON AIR` y navegación por teclado.
 - **Pantalla de sintonía:** estados `SIN SEÑAL`, `SINTONIZANDO…` y `EN SINTONÍA` al elegir
   carpetas.
 - **Selección de carpetas por sesión:** elegí hasta dos carpetas cada vez que abrís la app; no
@@ -143,6 +146,10 @@ Luego:
 En el selector manual de ciudad (cuando el clima no está disponible): escribí el nombre de la
 ciudad, movete con `↑`/`↓`, elegí con `Enter` y cerrá con `Esc`. Los atajos del reproductor no
 interfieren mientras escribís o navegás el selector.
+
+Con la **grilla de canales** abierta: `↑`/`↓` o `←`/`→` recorren los canales, `Home`/`End`
+saltan al primero o al último, `Enter` o `Espacio` sintoniza el canal elegido y `Esc` cierra la
+grilla devolviendo el foco al botón.
 
 ---
 
@@ -235,6 +242,7 @@ src/
 │   │   ├── overlay/               # Rótulo de hora y clima sobre el video
 │   │   ├── folder-selector/       # Selección y escaneo de carpetas
 │   │   ├── video-player/          # Reproductor y controles
+│   │   ├── channel-grid/          # Grilla de canales estilo guía de TV
 │   │   ├── video-info-overlay/    # Nombre del video actual
 │   │   ├── video-progress-bar/    # Barra de progreso y seek
 │   │   ├── volume-control/        # Control de volumen

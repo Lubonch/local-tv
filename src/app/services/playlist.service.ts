@@ -81,6 +81,27 @@ export class PlaylistService {
     return video;
   }
 
+  selectVideoByIndex(index: number): VideoFile | null {
+    if (this.videos.length === 0 || index < 0 || index >= this.videos.length) {
+      return null;
+    }
+
+    if (index === this.currentIndex) {
+      return this.videos[index];
+    }
+
+    const existingPosition = this.playedIndices.indexOf(index);
+    if (existingPosition !== -1) {
+      this.playedIndices.splice(existingPosition, 1);
+    }
+    this.playedIndices.push(index);
+    this.currentIndex = index;
+
+    const video = this.videos[index];
+    this.currentVideoSubject.next(video);
+    return video;
+  }
+
   getCurrentVideo(): VideoFile | null {
     if (this.currentIndex >= 0 && this.currentIndex < this.videos.length) {
       return this.videos[this.currentIndex];
