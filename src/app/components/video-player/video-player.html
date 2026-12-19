@@ -17,13 +17,14 @@
   }
 
   @if (error) {
-    <div class="error-message">
-      {{ error }}
+    <div class="player-message error-message" role="alert">
+      <span class="message-title">No se pudo reproducir el video</span>
+      <span class="message-detail">{{ error }}</span>
     </div>
   }
 
   @if (isLoading) {
-    <div class="loading-message">
+    <div class="player-message loading-message">
       Cargando video...
     </div>
   }
@@ -57,5 +58,5 @@
     </app-video-progress-bar>
   }
 
-  <app-overlay></app-overlay>
+  <app-overlay [controlsVisible]="showControls"></app-overlay>
 </div>

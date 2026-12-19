@@ -5,25 +5,30 @@
 }
 
 .subtitle-icon {
-  background: rgba(0, 0, 0, 0.7);
-  border: 2px solid rgba(255, 255, 255, 0.3);
-  color: #ffffff;
-  font-size: 16px;
-  font-weight: bold;
-  width: 45px;
-  height: 45px;
-  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 14px;
+  font-weight: 700;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
   display: flex;
   align-items: center;
   justify-content: center;
+  line-height: 1;
 }
 
 .subtitle-icon:hover:not(:disabled) {
-  background: rgba(0, 0, 0, 0.85);
-  border-color: rgba(255, 255, 255, 0.5);
-  transform: scale(1.05);
+  background: var(--accent);
+  border-color: var(--accent);
+  transform: translateY(-1px);
 }
 
 .subtitle-icon:disabled {
@@ -32,39 +37,41 @@
 }
 
 .subtitle-icon.active {
-  background: rgba(74, 144, 226, 0.8);
-  border-color: rgba(74, 144, 226, 1);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #ffffff;
 }
 
 .subtitle-menu {
   position: absolute;
-  bottom: 55px;
-  left: 0;
+  top: 48px;
+  right: 0;
   min-width: 180px;
-  background: rgba(0, 0, 0, 0.85);
-  backdrop-filter: blur(10px);
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  padding: 8px 0;
-  animation: slideUpSubtitle 0.2s ease-out;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
+  padding: 6px 0;
+  animation: slideUpSubtitle 160ms ease-out;
   z-index: 1000;
 }
 
 .subtitle-option {
-  padding: 10px 16px;
-  color: #ffffff;
+  padding: 10px 14px;
+  color: var(--text);
   cursor: pointer;
-  transition: background-color 0.2s ease;
+  transition: background-color 160ms ease;
   font-size: 14px;
 }
 
 .subtitle-option:hover {
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .subtitle-option.selected {
-  background: rgba(74, 144, 226, 0.5);
-  font-weight: 500;
+  background: rgba(47, 111, 237, 0.22);
+  color: #ffffff;
+  font-weight: 600;
 }
 
 .subtitle-option.selected::before {
@@ -75,10 +82,21 @@
 @keyframes slideUpSubtitle {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(4px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .subtitle-icon,
+  .subtitle-option {
+    transition: none;
+  }
+
+  .subtitle-menu {
+    animation: none;
   }
 }

@@ -1,85 +1,68 @@
 .overlay-container {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
+  inset: 0;
   pointer-events: none;
   z-index: 100;
 }
 
-.time-display {
+.tv-label {
   position: absolute;
-  bottom: 20px;
-  right: 20px;
-  color: white;
-  font-size: 2rem;
-  font-weight: bold;
-  font-family: 'Segoe UI', 'Arial', sans-serif;
-  text-shadow:
-    2px 2px 4px rgba(0, 0, 0, 0.9),
-    0 0 15px rgba(0, 0, 0, 0.8),
-    0 0 5px rgba(0, 0, 0, 1);
-  padding: 12px 18px;
-  background: linear-gradient(135deg, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.4));
-  border-radius: 10px;
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  animation: fadeIn 0.5s ease-in;
-  letter-spacing: 0.5px;
-}
-
-.weather-display {
-  position: absolute;
-  bottom: 20px;
-  left: 20px;
-  color: white;
-  font-family: 'Segoe UI', 'Arial', sans-serif;
-  text-align: left;
-  padding: 12px 18px;
-  background: linear-gradient(135deg, rgba(0, 0, 0, 0.7), rgba(0, 0, 0, 0.4));
-  border-radius: 10px;
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  animation: fadeIn 0.5s ease-in;
+  left: max(clamp(16px, 3vw, 48px), env(safe-area-inset-left));
+  bottom: max(clamp(20px, 4vh, 48px), env(safe-area-inset-bottom));
   display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.temperature {
-  font-size: 2rem;
-  font-weight: bold;
+  align-items: baseline;
+  gap: 0.5em;
+  max-width: calc(100vw - 2 * clamp(16px, 3vw, 48px));
+  overflow: hidden;
+  white-space: nowrap;
+  font-family: var(--font-ui);
+  font-weight: 700;
+  font-size: clamp(1.5rem, 2.6vw, 2.75rem);
+  line-height: 1;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  color: #ffffff;
   text-shadow:
-    2px 2px 4px rgba(0, 0, 0, 0.9),
-    0 0 15px rgba(0, 0, 0, 0.8),
-    0 0 5px rgba(0, 0, 0, 1);
-  margin-bottom: 5px;
-  letter-spacing: 0.5px;
+    -1px -1px 0 rgba(0, 0, 0, 0.85),
+    0 -1px 0 rgba(0, 0, 0, 0.85),
+    1px -1px 0 rgba(0, 0, 0, 0.85),
+    -1px 0 0 rgba(0, 0, 0, 0.85),
+    1px 0 0 rgba(0, 0, 0, 0.85),
+    -1px 1px 0 rgba(0, 0, 0, 0.85),
+    0 1px 0 rgba(0, 0, 0, 0.85),
+    1px 1px 0 rgba(0, 0, 0, 0.85),
+    0 2px 0 rgba(0, 0, 0, 0.85),
+    0 4px 14px rgba(0, 0, 0, 0.65);
+  background: none;
+  border: none;
+  border-radius: 0;
+  backdrop-filter: none;
+  box-shadow: none;
+  padding: 0;
+  transition: bottom 180ms ease;
+  animation: fadeIn 200ms ease-out;
 }
 
-.feels-like {
-  font-size: 1.2rem;
-  opacity: 0.9;
-  text-shadow:
-    1px 1px 3px rgba(0, 0, 0, 0.9),
-    0 0 10px rgba(0, 0, 0, 0.8);
+.tv-label.has-icon {
+  gap: 0.35em;
 }
 
-.error-message {
-  position: absolute;
-  bottom: 100px;
-  left: 50%;
-  transform: translateX(-50%);
-  color: #ff6b6b;
-  font-family: 'Segoe UI', 'Arial', sans-serif;
-  font-size: 1rem;
-  padding: 8px 15px;
-  background: linear-gradient(135deg, rgba(0, 0, 0, 0.8), rgba(0, 0, 0, 0.5));
-  border-radius: 8px;
-  backdrop-filter: blur(8px);
-  border: 1px solid rgba(255, 107, 107, 0.3);
-  animation: slideUp 0.3s ease-out;
+.tv-label .temperature {
+  font-size: 0.95em;
+}
+
+.tv-label .holiday {
+  font-size: 0.85em;
+  line-height: 1;
+}
+
+.tv-label .weather-icon {
+  align-self: baseline;
+  line-height: 0;
+}
+
+:host(.controls-visible) .tv-label {
+  bottom: calc(88px + env(safe-area-inset-bottom));
 }
 
 @keyframes fadeIn {
@@ -91,14 +74,39 @@
   }
 }
 
-@keyframes slideUp {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) translateY(20px);
+@media (max-width: 1199px) {
+  .tv-label {
+    font-size: clamp(1.5rem, 2.6vw, 2.25rem);
   }
-  to {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0);
+}
+
+@media (max-width: 600px) {
+  .tv-label {
+    font-size: 1.35rem;
+    left: max(16px, env(safe-area-inset-left));
+    bottom: max(16px, env(safe-area-inset-bottom));
+    gap: 0.4em;
+    max-width: calc(100vw - 32px);
+  }
+
+  .tv-label.has-icon {
+    gap: 0.4em;
+  }
+
+  .tv-label .weather-icon,
+  .tv-label .holiday {
+    display: none;
+  }
+
+  :host(.controls-visible) .tv-label {
+    bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tv-label {
+    transition: none;
+    animation: none;
   }
 }
 

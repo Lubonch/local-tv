@@ -1,86 +1,85 @@
 .random-indicator {
   position: absolute;
-  top: 20px;
-  right: 20px;
+  top: 16px;
+  right: 16px;
   z-index: 960;
   cursor: help;
 }
 
 .shuffle-icon {
-  background: rgba(74, 144, 226, 0.8);
-  backdrop-filter: blur(10px);
-  color: #ffffff;
-  font-size: 24px;
-  width: 50px;
-  height: 50px;
-  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  border: 1px solid var(--border);
+  color: var(--text);
+  font-size: 20px;
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  transition: all 0.3s ease;
-  animation: fadeInIndicator 0.5s ease-in;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease,
+    transform 160ms ease;
+  animation: fadeInIndicator 180ms ease-out;
 }
 
 .shuffle-icon:hover {
-  transform: scale(1.1);
-  background: rgba(74, 144, 226, 1);
-  box-shadow: 0 6px 16px rgba(74, 144, 226, 0.4);
+  transform: translateY(-1px);
+  background: var(--accent);
+  border-color: var(--accent);
 }
 
 .tooltip {
   position: absolute;
-  top: 60px;
+  top: 48px;
   right: 0;
-  background: rgba(0, 0, 0, 0.9);
-  backdrop-filter: blur(10px);
-  color: #ffffff;
-  padding: 12px 16px;
-  border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow);
   white-space: nowrap;
-  animation: slideDownTooltip 0.2s ease-out;
+  animation: slideDownTooltip 160ms ease-out;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .tooltip-subtitle {
   font-size: 12px;
-  color: rgba(255, 255, 255, 0.7);
+  color: var(--muted);
   margin-top: 4px;
   font-weight: 400;
-}
-
-.tooltip::before {
-  content: '';
-  position: absolute;
-  top: -6px;
-  right: 15px;
-  width: 0;
-  height: 0;
-  border-left: 6px solid transparent;
-  border-right: 6px solid transparent;
-  border-bottom: 6px solid rgba(0, 0, 0, 0.9);
 }
 
 @keyframes fadeInIndicator {
   from {
     opacity: 0;
-    transform: scale(0.8);
   }
   to {
     opacity: 1;
-    transform: scale(1);
   }
 }
 
 @keyframes slideDownTooltip {
   from {
     opacity: 0;
-    transform: translateY(-10px);
+    transform: translateY(-4px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shuffle-icon {
+    transition: none;
+    animation: none;
+  }
+
+  .tooltip {
+    animation: none;
   }
 }

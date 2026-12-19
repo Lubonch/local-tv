@@ -1,21 +1,23 @@
 <div class="overlay-container">
-  @if (weatherData) {
-    <div class="weather-display">
-      <app-weather-icon [weatherCode]="weatherData.weatherCode" [size]="32"></app-weather-icon>
-      <div class="weather-text">
-        <div class="temperature">{{ temperatureText }}</div>
-        <div class="feels-like">{{ feelsLikeText }}</div>
-      </div>
-    </div>
-  }
-
-  <div class="time-display">
-    {{ formattedTime }}
+  <div
+    class="tv-label"
+    [class.has-icon]="showWeatherIcon"
+    [attr.aria-label]="ariaLabel"
+    [attr.title]="tooltipText"
+    [attr.aria-live]="'off'"
+  >
+    @if (holidayEmoji) {
+      <span class="holiday" aria-hidden="true">{{ holidayEmoji }}</span>
+    }
+    <span class="time">{{ timeText }}</span>
+    @if (showWeatherIcon) {
+      <app-weather-icon
+        class="weather-icon"
+        [weatherCode]="weatherData!.weatherCode"
+        [monochrome]="true"
+        aria-hidden="true"
+      ></app-weather-icon>
+    }
+    <span class="temperature">{{ temperatureText }}</span>
   </div>
-
-  @if (weatherError) {
-    <div class="error-message">
-      {{ weatherError }}
-    </div>
-  }
 </div>
