@@ -16,15 +16,17 @@ import { OverlayComponent } from '../overlay/overlay';
 import { VideoProgressBarComponent } from '../video-progress-bar/video-progress-bar';
 import { VideoInfoOverlayComponent } from '../video-info-overlay/video-info-overlay';
 import { VolumeControlComponent } from '../volume-control/volume-control';
+import { ChannelGridComponent, ChannelGridItem, cleanChannelTitle } from '../channel-grid/channel-grid';
 
 @Component({
   selector: 'app-video-player',
-  imports: [CommonModule, OverlayComponent, VideoProgressBarComponent, VideoInfoOverlayComponent, VolumeControlComponent],
+  imports: [CommonModule, OverlayComponent, VideoProgressBarComponent, VideoInfoOverlayComponent, VolumeControlComponent, ChannelGridComponent],
   templateUrl: './video-player.html',
   styleUrl: './video-player.css'
 })
 export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
   @ViewChild('videoElement', { static: false }) videoElement!: ElementRef<HTMLVideoElement>;
+  @ViewChild('channelGridButton') channelGridButton?: ElementRef<HTMLButtonElement>;
 
   currentVideo: VideoFile | null = null;
   currentVideoUrl: string = '';
@@ -42,6 +44,9 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
   private lastMoveShowTime: number = 0;
   private errorAutoSkipTimeout: any;
   private errorAutoSkipDelay: number = 4000;
+
+  showChannelGrid: boolean = false;
+  channelGridItems: ChannelGridItem[] = [];
 
   bannerName: string = '';
   showChannelBanner: boolean = false;
@@ -93,6 +98,7 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
 
   loadNextVideo(): void {
     this.clearErrorAutoSkip();
+    this.showChannelGrid = false;
     const nextVideo = this.playlistService.getNextVideo();
     if (nextVideo) {
       if (this.currentVideoUrl) {
@@ -125,6 +131,7 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
 
   loadPreviousVideo(): void {
     this.clearErrorAutoSkip();
+    this.showChannelGrid = false;
     const previousVideo = this.playlistService.getPreviousVideo();
     if (previousVideo) {
       if (this.currentVideoUrl) {
@@ -144,12 +151,83 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
     }
   }
 
+  openChannelGrid(): void {
+    if (this.error || this.showChannelGrid) {
+      return;
+    }
+    const playlist = this.playlistService.getPlaylist();
+    if (playlist.length === 0) {
+      return;
+    }
+    const currentIndex = this.playlistService.getCurrentIndex();
+    this.channelGridItems = playlist.map((video, index) => ({
+      index,
+      channelNumber: index + 1,
+      name: video.name,
+      title: cleanChannelTitle(video.name) || video.name,
+      isCurrent: index === currentIndex
+    }));
+    this.showChannelGrid = true;
+    this.showControls = true;
+    if (this.hideControlsTimeout) {
+      clearTimeout(this.hideControlsTimeout);
+      this.hideControlsTimeout = null;
+    }
+    this.hideChannelBanner();
+    this.cdr.markForCheck();
+  }
+
+  closeChannelGrid(): void {
+    this.finishCloseChannelGrid(true);
+  }
+
+  onChannelSelected(index: number): void {
+    const wasCurrent = index === this.playlistService.getCurrentIndex();
+    const selected = wasCurrent
+      ? this.currentVideo
+      : this.playlistService.selectVideoByIndex(index);
+    this.finishCloseChannelGrid(true);
+    if (selected && !wasCurrent) {
+      this.playSelectedVideo(selected);
+    }
+  }
+
+  private finishCloseChannelGrid(restoreFocus: boolean): void {
+    this.showChannelGrid = false;
+    this.cdr.markForCheck();
+    if (restoreFocus) {
+      setTimeout(() => {
+        this.channelGridButton?.nativeElement.focus();
+      }, 0);
+    }
+    this.scheduleHideControls();
+  }
+
+  private playSelectedVideo(video: VideoFile): void {
+    this.clearErrorAutoSkip();
+    if (this.currentVideoUrl) {
+      URL.revokeObjectURL(this.currentVideoUrl);
+    }
+
+    this.currentVideo = video;
+    this.currentVideoUrl = URL.createObjectURL(video.file);
+    this.error = null;
+    this.isLoading = true;
+    this.currentTime = 0;
+    this.duration = 0;
+
+    this.showChannelBannerFor(video.name);
+    this.preloadNextVideo();
+    this.cdr.markForCheck();
+  }
+
   onVideoEnded(): void {
     this.loadNextVideo();
   }
 
   onVideoError(event: Event): void {
     this.logger.error('Error cargando video:', this.currentVideo?.name);
+    this.showChannelGrid = false;
     this.errorCount++;
     this.isLoading = false;
     this.hideControlsNow();
@@ -263,6 +341,14 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   onKeyPress(event: KeyboardEvent): void {
+    if (this.showChannelGrid) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        this.closeChannelGrid();
+      }
+      return;
+    }
+
     const video = this.videoElement?.nativeElement;
     if (!video) return;
 
@@ -366,12 +452,12 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
 
   private isInteractiveTarget(target: HTMLElement | null): boolean {
     return !!target && !!target.closest(
-      'button, input, select, textarea, a[href], [role="slider"], app-volume-control, app-video-progress-bar, .progress-container, .progress-bar, .signal-actions, app-overlay .city-selector'
+      'button, input, select, textarea, a[href], [role="slider"], app-volume-control, app-video-progress-bar, app-channel-grid, .progress-container, .progress-bar, .signal-actions, app-overlay .city-selector'
     );
   }
 
   onMouseMove(): void {
-    if (this.error) return;
+    if (this.error || this.showChannelGrid) return;
     if (!this.showControls) {
       this.lastMoveShowTime = Date.now();
     }
@@ -379,15 +465,17 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   onMouseEnter(): void {
+    if (this.showChannelGrid) return;
     this.showControlsTemporarily();
   }
 
   onMouseLeave(): void {
+    if (this.showChannelGrid) return;
     this.scheduleHideControls();
   }
 
   onContainerPointerDown(event: PointerEvent): void {
-    if (this.error) return;
+    if (this.error || this.showChannelGrid) return;
     const target = event.target as HTMLElement | null;
     if (this.isInteractiveTarget(target)) {
       return;
@@ -403,7 +491,7 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
   }
 
   onContainerClick(event: MouseEvent): void {
-    if (this.error) return;
+    if (this.error || this.showChannelGrid) return;
     const target = event.target as HTMLElement | null;
     if (this.isInteractiveTarget(target)) {
       return;
@@ -496,11 +584,14 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
       clearTimeout(this.hideControlsTimeout);
       this.hideControlsTimeout = null;
     }
-    if (this.isProgressDragging || this.hasFocusWithin) {
+    if (this.isProgressDragging || this.hasFocusWithin || this.showChannelGrid) {
       return;
     }
     this.hideControlsTimeout = setTimeout(() => {
       this.hideControlsTimeout = null;
+      if (this.showChannelGrid) {
+        return;
+      }
       this.showControls = false;
       this.cdr.markForCheck();
     }, this.controlsHideDelay);
@@ -510,6 +601,9 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
     if (this.hideControlsTimeout) {
       clearTimeout(this.hideControlsTimeout);
       this.hideControlsTimeout = null;
+    }
+    if (this.showChannelGrid) {
+      return;
     }
     this.showControls = false;
     this.cdr.markForCheck();

@@ -47,6 +47,25 @@
     <div class="top-scrim" aria-hidden="true"></div>
 
     <div class="controls-overlay">
+      <button
+        #channelGridButton
+        type="button"
+        class="osd-control channel-grid-btn"
+        (click)="openChannelGrid()"
+        aria-label="Abrir grilla de canales"
+        title="Grilla de canales"
+        aria-haspopup="dialog"
+        [attr.aria-expanded]="showChannelGrid">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true">
+          <path
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      </button>
+
       <app-volume-control
         [volume]="volume"
         [isMuted]="isMuted"
@@ -102,4 +121,12 @@
   }
 
   <app-overlay [controlsVisible]="showControls && !error"></app-overlay>
+
+  @if (showChannelGrid) {
+    <app-channel-grid
+      [channels]="channelGridItems"
+      (channelSelected)="onChannelSelected($event)"
+      (closed)="closeChannelGrid()">
+    </app-channel-grid>
+  }
 </div>
