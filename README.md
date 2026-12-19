@@ -168,13 +168,21 @@ los contenga o usá enlaces duros (`ln archivo.mp4 enlace.mp4`).
 ## Clima y geolocalización
 
 La app usa tu ubicación para mostrar la temperatura y la actualiza **cada hora** para no
-sobrecargar las APIs gratuitas. Hay dos fuentes de respaldo, ambas sin API keys:
+sobrecargar las APIs gratuitas. Si concedés el permiso de geolocalización usa tus coordenadas
+exactas; si lo denegás, no está soportado o vence el tiempo de espera, pide una **ubicación
+aproximada por IP** a [get.geojs.io](https://get.geojs.io/) y, si falla, a
+[ipwho.is](https://ipwho.is/), para que la temperatura siga funcionando.
+
+Fuentes de clima, todas gratuitas y sin API keys:
 
 1. [Open-Meteo](https://open-meteo.com/) (primaria).
 2. [wttr.in](https://wttr.in/) (respaldo).
 
-Si ambas fallan, el overlay muestra `HH:MM  --°`. Si no ves temperatura, verificá que hayas
-permitido la geolocalización.
+El nombre del lugar se resuelve con la geocodificación inversa de
+[BigDataCloud](https://www.bigdatacloud.com/) (también sin key); si esa consulta falla, se
+muestra la ciudad/región aproximada por IP o `Tu ubicación`, sin afectar la temperatura.
+
+Si ambas fuentes de clima fallan, el overlay muestra `HH:MM  --°`.
 
 ---
 
@@ -211,7 +219,7 @@ src/
 │   │   └── random-mode-indicator/ # Indicador de modo aleatorio
 │   ├── services/
 │   │   ├── clock.service.ts       # Reloj en tiempo real
-│   │   ├── weather.service.ts     # Clima (Open-Meteo + wttr.in)
+│   │   ├── weather.service.ts     # Clima (Open-Meteo + wttr.in, ubicación por geolocalización o IP)
 │   │   ├── file-system.service.ts # File System Access API
 │   │   ├── playlist.service.ts    # Playlist y reproducción aleatoria
 │   │   ├── storage.service.ts     # Guardado de handles en IndexedDB (sin restauración)
@@ -263,12 +271,13 @@ Chromium de escritorio (o Chromium para Android con soporte).
 ## Solución de problemas
 
 **No aparece la temperatura**
-Verificá que hayas permitido la geolocalización y que la app se sirva en contexto seguro
+La app funciona con o sin permiso de geolocalización: si no se concede, usa una ubicación
+aproximada por IP. Verificá tener conexión a internet y que la app se sirva en contexto seguro
 (HTTPS o `localhost`).
 
 **El overlay muestra `--°`**
-Ambas APIs de clima (Open-Meteo y wttr.in) fallaron o no hay permisos de ubicación. Se
-reintenta automáticamente cada hora.
+Fallaron las APIs de clima (Open-Meteo y wttr.in) o no se pudo obtener ninguna ubicación
+(geolocalización e IP). Se reintenta automáticamente cada hora.
 
 **No puedo seleccionar la carpeta**
 Usá Chrome/Edge actualizado y asegurate de estar en `https://` o `http://localhost`. La File
