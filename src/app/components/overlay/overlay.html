@@ -4,6 +4,102 @@
     <span class="watermark-text">LOCAL TV</span>
   </div>
 
+  @if (showCityControl) {
+    <div class="city-selector" (keydown)="onSelectorKeydown($event)">
+      @if (!citySelectorOpen) {
+        <button
+          #cityTrigger
+          type="button"
+          class="city-trigger"
+          (click)="openCitySelector()"
+          [attr.aria-label]="manualCity ? 'Cambiar ciudad del clima' : 'Elegir ciudad para el clima'"
+        >
+          <span class="city-trigger-label">
+            @if (manualCity) {
+              CIUDAD: {{ manualCityLabel }}
+            } @else {
+              ELEGIR CIUDAD
+            }
+          </span>
+          @if (manualCity) {
+            <span class="city-trigger-action">CAMBIAR</span>
+          }
+        </button>
+      } @else {
+        <div class="city-panel" role="dialog" aria-label="Elegir ciudad para el clima">
+          <div class="city-panel-header">
+            <span class="city-panel-title">UBICACIÓN DEL CLIMA</span>
+            <button
+              type="button"
+              class="city-close"
+              (click)="closeCitySelector()"
+              aria-label="Cerrar selector de ciudad"
+            >
+              CERRAR
+            </button>
+          </div>
+
+          @if (manualCity) {
+            <p class="city-current">Usando: {{ manualCityLabel }}</p>
+          } @else if (weatherIssue === 'no-location') {
+            <p class="city-hint">No pudimos ubicarte automáticamente. Buscá tu ciudad.</p>
+          } @else if (weatherIssue === 'weather-unavailable') {
+            <p class="city-hint">No pudimos obtener el clima. Reintentá o elegí otra ciudad.</p>
+          }
+
+          <input
+            #cityInput
+            type="search"
+            class="city-input"
+            placeholder="Buscar ciudad…"
+            aria-label="Buscar ciudad"
+            [value]="citySearchQuery"
+            (input)="onCityQueryInput($event)"
+            (keydown)="onCityInputKeydown($event)"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+          />
+
+          @if (citySearching) {
+            <p class="city-status" role="status">Buscando…</p>
+          }
+          @if (citySearchError) {
+            <p class="city-status city-error" role="alert">{{ citySearchError }}</p>
+          }
+          @if (cityResults.length > 0) {
+            <ul class="city-results" role="listbox" aria-label="Ciudades encontradas">
+              @for (city of cityResults; track city.name + city.latitude + city.longitude; let i = $index) {
+                <li role="presentation">
+                  <button
+                    type="button"
+                    class="city-result"
+                    role="option"
+                    [attr.aria-selected]="i === highlightedIndex"
+                    [class.highlighted]="i === highlightedIndex"
+                    (click)="selectCity(city)"
+                    (mouseenter)="highlightedIndex = i"
+                  >
+                    <span class="city-result-name">{{ city.name }}</span>
+                    <span class="city-result-detail">{{ cityDetail(city) }}</span>
+                  </button>
+                </li>
+              }
+            </ul>
+          } @else if (cityQuerySearched && !citySearching && !citySearchError) {
+            <p class="city-status" role="status">Sin resultados para “{{ citySearchQuery }}”.</p>
+          }
+
+          @if (manualCity) {
+            <button type="button" class="city-clear" (click)="clearCity()">
+              QUITAR CIUDAD GUARDADA
+            </button>
+          }
+        </div>
+      }
+    </div>
+  }
+
   <div
     class="tv-label"
     [class.has-icon]="showWeatherIcon"

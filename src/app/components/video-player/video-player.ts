@@ -266,6 +266,14 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
     const video = this.videoElement?.nativeElement;
     if (!video) return;
 
+    const target = event.target as HTMLElement | null;
+    if (
+      target &&
+      target.closest('input, textarea, select, .city-selector, app-overlay .city-panel')
+    ) {
+      return;
+    }
+
     this.clearErrorAutoSkip();
 
     if (event.shiftKey && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
@@ -358,7 +366,7 @@ export class VideoPlayerComponent implements OnInit, OnDestroy, AfterViewInit {
 
   private isInteractiveTarget(target: HTMLElement | null): boolean {
     return !!target && !!target.closest(
-      'button, input, app-volume-control, app-video-progress-bar, .progress-container, .progress-bar, .signal-actions'
+      'button, input, select, textarea, a[href], [role="slider"], app-volume-control, app-video-progress-bar, .progress-container, .progress-bar, .signal-actions, app-overlay .city-selector'
     );
   }
 
