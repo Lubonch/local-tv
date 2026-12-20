@@ -1,0 +1,17 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-12-20T20:16:43.245Z",
+  "docs": {
+    "index.md": ["src", "aspec", "PRODUCT.md", "AGENTS.md"],
+    "overview.md": ["src", "package.json", "README.md"],
+    "setup.md": ["package.json", "angular.json", "src", "public", ".github", "README.md"],
+    "decisions.md": ["package.json", "src", ".github", "aspec"],
+    "integrations.md": ["src", ".github"],
+    "unknowns.md": ["src", "package.json", ".github"],
+    "inventory.md": ["src", "public", ".github", "aspec", ".ancletorc"],
+    "units/_map.md": ["src", "package.json", ".github"],
+    "units/seleccion-de-carpetas.md": ["src"],
+    "units/reproductor-y-osd.md": ["src"],
+    "units/clima-y-overlay.md": ["src"]
+  }
+}

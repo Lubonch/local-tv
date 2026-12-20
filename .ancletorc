@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "version": "0.43.0",
+  "language": "es",
+  "profile": "general",
+  "azure": {
+    "enabled": false
+  },
+  "discovery": {
+    "outputDir": "docs/technical-discovery",
+    "archetype": "spa",
+    "readBudgetTokens": 6000,
+    "exclude": [
+      "docs/*.html",
+      "docs/*.js",
+      "docs/*.css",
+      "docs/*.ico",
+      "docs/.nojekyll",
+      "screenshots/**",
+      "package-lock.json",
+      "aspec/changes/**"
+    ]
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "last_updated": "2026-12-20T20:16:41.633Z",
+  "total_files": 95,
+  "tree_summary": {
+    ".github": 1,
+    ".vscode": 3,
+    "aspec": 14,
+    "docs": 5,
+    "public": 2,
+    "screenshots": 3,
+    "src": 53
+  },
+  "root_files": [
+    ".ancletorc",
+    ".editorconfig",
+    ".gitignore",
+    ".nojekyll",
+    "AGENTS.md",
+    "LICENSE",
+    "PRODUCT.md",
+    "README.md",
+    "angular.json",
+    "package-lock.json",
+    "package.json",
+    "tsconfig.app.json",
+    "tsconfig.json",
+    "tsconfig.spec.json"
+  ]
+}
