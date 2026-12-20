@@ -25,3 +25,4 @@ skillVersion: '2.3'
 - `screenshots/**`: imágenes binarias de documentación.
 - `package-lock.json`: lockfile de npm.
 - `aspec/changes/**`: propuestas y cambios transitorios del flujo aspec.
+- `.angular/**`: caché efímera de build de Angular CLI.

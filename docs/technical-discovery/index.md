@@ -15,7 +15,7 @@ Usá esta tabla para abrir el documento exacto que responde tu consulta sin reco
 | --- | --- | --- |
 | Qué es Local TV, cómo se estructura la SPA Angular 20 y sus recorridos principales | `overview.md` | `units/_map.md` |
 | Qué comandos correr para desarrollar, compilar, testear o desplegar | `setup.md` | — |
-| Reglas clave, riesgos activos (colisión `docs/` vs `npm run deploy`, código inactivo, volumen) y acoplamientos | `decisions.md` | — |
+| Reglas clave, riesgos activos (protección de `docs/` en `npm run deploy`, código inactivo, volumen) y acoplamientos | `decisions.md` | — |
 | Qué APIs externas y APIs del navegador usa la app (clima, IP, geocodificación, File System, GitHub Pages) | `integrations.md` | `units/clima-y-overlay.md` |
 | Qué unidades existen en `src/app/` y cuál es el punto de entrada de cada una | `units/_map.md` | Dossier correspondiente |
 | Cómo funciona la selección de carpetas locales, el escaneo recursivo y la transición al reproductor | `units/seleccion-de-carpetas.md` | `overview.md` |

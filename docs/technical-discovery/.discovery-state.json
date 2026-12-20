@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "generatedAt": "2026-12-20T20:16:43.245Z",
+  "generatedAt": "2026-12-20T20:26:47.686Z",
   "sources": [
     ".ancletorc",
     ".discovery-map.json",
@@ -83,8 +83,8 @@
     "tsconfig.spec.json"
   ],
   "fileHashes": {
-    ".ancletorc": "b96760e03ea59b7a",
-    ".discovery-map.json": "3aa70cc4d073181c",
+    ".ancletorc": "3f1e6c7f2cb14f6d",
+    ".discovery-map.json": "04fb2e5b3e9635f5",
     ".editorconfig": "d62fd282eadb5b3f",
     ".github/workflows/deploy.yml": "47c6f02d219ce68d",
     ".gitignore": "35126245072c2e70",
@@ -92,18 +92,18 @@
     ".vscode/extensions.json": "6da5b6004a21316f",
     ".vscode/launch.json": "d2e7a817688daf2f",
     ".vscode/tasks.json": "b409efe1410a7703",
-    "AGENTS.md": "b69be61e956beba2",
+    "AGENTS.md": "1b9f7267958f6485",
     "LICENSE": "0ee84a5e00372e0d",
-    "PRODUCT.md": "bb7bc551e1bba81b",
+    "PRODUCT.md": "ca3e538fdfffbe60",
     "README.md": "e4d22978bdb89d9a",
     "angular.json": "33192d117bcd735b",
     "aspec/specs/channel-grid-osd/spec.md": "c7e2d2fe1e191d94",
     "aspec/specs/clock-and-weather-overlay/spec.md": "c160f4e7fa1b2f0d",
     "aspec/specs/folder-selection-and-scanning/spec.md": "f459533b952a8fc4",
     "aspec/specs/playlist-and-playback/spec.md": "d808ccda1e84eae2",
-    "aspec/specs/static-build-and-deployment/spec.md": "81f98972a930d9c3",
+    "aspec/specs/static-build-and-deployment/spec.md": "437c79976fd329d7",
     "aspec/specs/tv-osd-and-channel-banner/spec.md": "115724d2d020c33c",
-    "package.json": "e305d62f87f7797a",
+    "package.json": "8c1f2c3dccf92c01",
     "public/.nojekyll": "e3b0c44298fc1c14",
     "public/favicon.ico": "f9102be80297c052",
     "src/app/app-routing.module.ts": "e3b0c44298fc1c14",
@@ -163,13 +163,13 @@
     "tsconfig.json": "20b96bd7aa6e9d60",
     "tsconfig.spec.json": "e152888a28f664ba"
   },
-  "hash": "2e3ec471e181ff8a93f8e4eeaad33cec77131618f7215b905ffe384efef9e454",
+  "hash": "35daeaa6a4e71b96e5c62d12cef5593aa8d988d790f86fb5fddd9c4417a7d4d1",
   "ruleVersion": 2,
   "semantic": {
-    "hash": "bc5d138e7c5246f9b298ce676e380ff6cece86b58310a16196d88571f53f20c2",
+    "hash": "e6dddd009203eaa48120a3a1cc84530669bde89c74729a8f82661c48eea123a6",
     "fileHashes": {
-      "package.json": "cbb0b23b5b940d6a"
+      "package.json": "4f8995e69900b55a"
     }
   },
-  "packTokens": 16213
+  "packTokens": 16289
 }

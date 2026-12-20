@@ -27,12 +27,12 @@ The system SHALL compilar y publicar automáticamente el build de producción en
 
 ### Requirement: Espejo de build estático en docs y verificación unitaria
 
-The system SHALL proveer scripts npm para regenerar el espejo estático en `docs/` (incluyendo `.nojekyll` desde `public/`) y para ejecutar la suite de pruebas unitarias con Karma y Jasmine.
+The system SHALL proveer scripts npm para regenerar el espejo estático en `docs/` (preservando `docs/technical-discovery/` e incluyendo `.nojekyll` desde `public/`) y para ejecutar la suite de pruebas unitarias con Karma y Jasmine.
 
-#### Scenario: Generación local del espejo en docs
+#### Scenario: Generación local del espejo en docs preservando el technical seed
 
 - **WHEN** un mantenedor ejecuta `npm run deploy`
-- **THEN** el sistema ejecuta el build de producción con `--base-href /local-tv/`, reemplaza el contenido de `docs/` con `./dist/local-tv/browser/` y conserva los assets estáticos de `public/` (incluyendo `.nojekyll` y `favicon.ico`)
+- **THEN** el sistema ejecuta el build de producción con `--base-href /local-tv/`, limpia en `docs/` únicamente las entradas distintas de `technical-discovery` y copia `./dist/local-tv/browser/` en `docs/` conservando `docs/technical-discovery/` y los assets estáticos de `public/` (incluyendo `.nojekyll` y `favicon.ico`)
 
 #### Scenario: Ejecución de pruebas unitarias del proyecto
 

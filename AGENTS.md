@@ -18,7 +18,7 @@ En caso de conflicto, prevalece la documentación más específica del área afe
 - **Stack**: Angular 20 (componentes standalone, detección de cambios zoneless con `provideZonelessChangeDetection()`), RxJS 7.8, TypeScript 5.9 en modo estricto (`strict: true`).
 - **UI e idioma**: interfaz de usuario, documentación y tests orientados a usuario en español (rioplatense/neutro según convención del repo).
 - **Código inactivo**: no asumir ni reactivar archivos históricos no cableados (`src/app/components/subtitle-control/`, `src/app/components/random-mode-indicator/`, `src/app/services/youtube.service.ts`) sin requerimiento explícito.
-- **Advertencia crítica sobre `docs/` y `npm run deploy`**: el script `deploy` de `package.json` ejecuta `rm -rf docs && mkdir docs && cp -r dist/local-tv/browser/. docs/`. Correr `npm run deploy` tal como está hoy **elimina `docs/technical-discovery/`**; no ejecutarlo sin antes resguardar o reubicar el technical seed / ajustar el script con aprobación explícita del usuario.
+- **Protección de `docs/technical-discovery/` en `npm run deploy`**: el script `deploy` de `package.json` limpia en `docs/` solo las entradas distintas de `technical-discovery` antes de copiar `dist/local-tv/browser/`. No reemplazar esta lógica por un `rm -rf docs` destructivo sin aprobación explícita del usuario.
 - **Commits**: formato Conventional Commits (`feat(scope): ...`, `fix(scope): ...`, `chore(scope): ...`, `docs(scope): ...`). No realizar commits directos a ramas protegidas (`main`, `master`).
 - **Seguridad**: toda operación destructiva (borrado de archivos clave, `npm run deploy`, push forzado) requiere confirmación explícita del usuario.
 

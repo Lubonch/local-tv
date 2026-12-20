@@ -22,7 +22,7 @@ skillVersion: '2.3'
 | Servidor de desarrollo | `npm start` (`ng serve` en `http://localhost:4200`) | `package.json`, `angular.json` |
 | Build de producción local | `npm run build` (`dist/local-tv/browser`) | `package.json`, `angular.json` |
 | Build de producción para GitHub Pages | `npm run build:prod` (`--base-href /local-tv/`) | `package.json`, `.github/workflows/deploy.yml` |
-| Espejo manual en `docs/` | `npm run deploy` (**precaución**: borra `docs/`, ver `decisions.md`) | `package.json` |
+| Espejo manual en `docs/` | `npm run deploy` (limpia `docs/` preservando `docs/technical-discovery/`) | `package.json` |
 | Servir build de producción local | `npm run serve:prod` (`http-server` en puerto 8080) | `package.json` |
 | Pruebas unitarias (watch) | `npm test` (`ng test`, Karma + Jasmine) | `package.json`, `angular.json` |
 | Pruebas unitarias (una corrida headless) | `npx ng test --watch=false --browsers=ChromeHeadless` | `README.md` |

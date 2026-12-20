@@ -9,11 +9,11 @@ skillVersion: '2.3'
 
 # Decisiones, reglas, riesgos y acoplamientos
 
-## Riesgo operativo crítico: colisión `docs/technical-discovery/` vs `npm run deploy`
+## Protección de `docs/technical-discovery/` en `npm run deploy`
 
-- **Hecho (`observado`)**: el script `deploy` en `package.json` ejecuta `ng build --configuration production --base-href /local-tv/ && rm -rf docs && mkdir docs && cp -r dist/local-tv/browser/. docs/`.
-- **Impacto**: el despliegue oficial en `.github/workflows/deploy.yml` publica `./dist/local-tv/browser` directamente y **no** toca `docs/`, pero ejecutar `npm run deploy` localmente **eliminará `docs/technical-discovery/`** porque borra recursivamente todo `docs/`.
-- **Regla operativa**: no ejecutar `npm run deploy` sin resguardar `docs/technical-discovery/` o actualizar previamente el script en un cambio aprobado (por ejemplo, copiando solo los archivos compilados o migrando el espejo fuera de `docs/`).
+- **Hecho (`observado`)**: el script `deploy` en `package.json` ejecuta `ng build --configuration production --base-href /local-tv/` seguido de un script Node que garantiza la existencia de `docs/`, elimina únicamente las entradas de `docs/` distintas de `technical-discovery` y copia `dist/local-tv/browser` en `docs/`.
+- **Impacto**: el despliegue oficial en `.github/workflows/deploy.yml` publica `./dist/local-tv/browser` directamente y no toca `docs/`, mientras que `npm run deploy` regenera el espejo manual preservando `docs/technical-discovery/`.
+- **Regla operativa**: mantener esta limpieza selectiva en `package.json`; no reemplazarla por un `rm -rf docs` destructivo sin reubicar previamente el technical seed.
 
 ## Reglas de negocio y contratos vigentes
 

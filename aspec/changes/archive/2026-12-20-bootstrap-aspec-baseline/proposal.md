@@ -25,19 +25,20 @@ Una vez revisada y aprobada esta propuesta (ítem 133), los deltas se sincroniza
 
 - Documentar como delta specs (`## ADDED Requirements`) el comportamiento real y actualmente activo en `src/`, `package.json`, `angular.json` y `.github/workflows/deploy.yml`, y promoverlos a `aspec/specs/` mediante `ancleto-sync-specs`.
 - Inicializar el scaffolding raíz de Ancleto aprobado por el owner: `AGENTS.md` (con `LOCKED: artifacts-language`), `PRODUCT.md`, `.ancletorc` (excluyendo los archivos del espejo estático de GitHub Pages en `docs/`) y el technical seed en `docs/technical-discovery/`.
+- Proteger `docs/technical-discovery/` en el script `deploy` de `package.json` (aprobado por el owner en el ítem 133) reemplazando `rm -rf docs` por una limpieza selectiva que preserva `technical-discovery`.
 - Definir el plan de tareas (`tasks.md`) para sincronizar a `aspec/specs/`, crear el scaffolding raíz y verificar conformidad de keywords y estado del seed antes de archivar.
 - Registrar decisiones arquitectónicas de taxonomía, idioma, exclusión de código inactivo y scaffolding en `## Decisiones`.
 
 ### Out of scope
 
-- Modificar código de producción en `src/`, estilos, scripts de build/deploy en `package.json` (`npm run deploy`), build estático en `docs/` o workflows de CI/CD.
+- Modificar código de producción en `src/`, estilos, build estático en `docs/` o workflows de CI/CD.
 - Especificar componentes o servicios presentes en el repositorio pero no cableados ni expuestos en la aplicación activa (`src/app/components/subtitle-control/`, `src/app/components/random-mode-indicator/`, `src/app/services/youtube.service.ts`, archivos vacíos `src/app/app.module.ts` y `src/app/app-routing.module.ts`).
 - Corregir anomalías técnicas existentes detectadas durante el relevamiento (por ejemplo, el rango `0..400` del control de volumen frente al límite `[0..1]` de `HTMLVideoElement.volume` o el reseteo a `100` en `loadNextVideo()`), las cuales deben tratarse en cambios funcionales separados.
 - Realizar push de ramas, abrir Pull Requests o interactuar con GitHub.
 
 ## Risks
 
-- **Colisión entre `docs/technical-discovery/` y `npm run deploy`**: el script `deploy` en `package.json` ejecuta `rm -rf docs && mkdir docs && cp -r dist/local-tv/browser/. docs/`, lo cual eliminaría `docs/technical-discovery/` si se corre `npm run deploy` manualmente sin antes ajustar el script o reubicar el espejo estático; mitigación: dejar la advertencia explícita en `AGENTS.md`, `PRODUCT.md`, `docs/technical-discovery/decisions.md` y el reporte final sin alterar `package.json` en este cambio.
+- **Regresión en `npm run deploy` sobre `docs/technical-discovery/`**: `package.json` se actualizó para eliminar únicamente entradas de `docs/` distintas de `technical-discovery` antes de copiar `dist/local-tv/browser/`; mitigación: dejar la regla fijada en `aspec/specs/static-build-and-deployment/spec.md`, `AGENTS.md`, `PRODUCT.md` y `docs/technical-discovery/decisions.md`.
 - **Confusión entre código inactivo y funcionalidades vigentes**: existen archivos históricos (`subtitle-control`, `random-mode-indicator`, `youtube.service.ts`) que no están importados en el árbol activo; mitigación: excluirlos explícitamente de las specs baseline y registrarlos en `Out of scope` y `## Decisiones` para evitar especificar comportamiento inexistente.
 - **Comportamientos peculiares heredados en el reproductor de volumen**: el slider y los atajos permiten valores `0..400`, `applyVolume()` asigna `volume / 100` a `HTMLVideoElement.volume` (que en navegadores exige `[0..1]`) y `loadNextVideo()` restablece el volumen a `100`; mitigación: documentar el comportamiento observado sin inventar una amplificación Web Audio inexistente y dejarlo señalado como hallazgo para un futuro fix dedicado.
 - **Mantenimiento del espejo en `docs/` vs exclusiones de discovery**: los archivos compilados en `docs/` (`index.html`, `main-*.js`, `styles-*.css`, `favicon.ico`, `.nojekyll`) no deben contaminar los packs ni el hash del seed; mitigación: declarar patrones de exclusión explícitos en `.ancletorc` (`discovery.exclude`) sin interferir con `docs/technical-discovery/`.
@@ -73,8 +74,8 @@ Una vez revisada y aprobada esta propuesta (ítem 133), los deltas se sincroniza
   **Estado:** aprobado
 
 - **memory_key:** aspec-scaffolding-deferral
-  **Elección:** Enmendada tras aprobación del owner en el ítem 133: incluir el scaffolding raíz completo de Ancleto (`AGENTS.md`, `PRODUCT.md`, `.ancletorc` y el technical seed en `docs/technical-discovery/`) dentro de la ejecución `ancleto-apply` de este cambio, excluyendo los archivos del espejo estático de GitHub Pages en `docs/` mediante `discovery.exclude` y sin modificar el script `deploy` de `package.json`.
-  **Descartado:** Diferir el scaffolding raíz a un cambio separado o alterar `package.json` dentro de este cambio baseline.
-  **Justificación:** El owner aprobó explícitamente el scaffolding completo junto con la promoción de las 6 specs baseline; mantener intacto `package.json` evita tocar scripts de build/deploy mientras se documenta el riesgo de colisión entre `npm run deploy` (`rm -rf docs`) y `docs/technical-discovery/`.
+  **Elección:** Enmendada tras aprobación del owner en el ítem 133: incluir el scaffolding raíz completo de Ancleto (`AGENTS.md`, `PRODUCT.md`, `.ancletorc` y el technical seed en `docs/technical-discovery/`) dentro de este cambio, excluyendo los archivos del espejo estático de GitHub Pages en `docs/` mediante `discovery.exclude` y protegiendo `docs/technical-discovery/` en `scripts.deploy` de `package.json`.
+  **Descartado:** Diferir el scaffolding raíz a un cambio separado o dejar `rm -rf docs` sin protección en `package.json`.
+  **Justificación:** El owner aprobó explícitamente el scaffolding completo y la protección de `docs/technical-discovery/` en `npm run deploy` junto con la promoción de las 6 specs baseline.
   **Refs:** `package.json`, `.github/workflows/deploy.yml`, `docs/index.html`
   **Estado:** enmendado

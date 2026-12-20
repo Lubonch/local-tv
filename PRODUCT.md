@@ -75,7 +75,7 @@ aspec/
 
 - `src/app/services/weather.service.ts` y `src/app/components/overlay/overlay.ts`: carrera geolocalización/IP, timeouts, fallback a `--°` y aislamiento de teclado en el selector manual de ciudad.
 - `src/app/components/video-player/video-player.ts` y `src/app/components/channel-grid/channel-grid.ts`: coordinación entre auto-ocultamiento de controles, banner `AHORA`, foco visible y atajos de teclado.
-- `package.json` (`deploy`) y `docs/`: **riesgo conocido de colisión** — `npm run deploy` ejecuta `rm -rf docs && mkdir docs && cp -r dist/local-tv/browser/. docs/`, lo que borraría `docs/technical-discovery/` si se ejecuta sin resguardo o ajuste previo del script.
+- `package.json` (`deploy`) y `docs/`: el script `npm run deploy` limpia en `docs/` únicamente las entradas distintas de `technical-discovery` antes de copiar `dist/local-tv/browser/`, preservando `docs/technical-discovery/`; no reintroducir `rm -rf docs`.
 - `.github/workflows/deploy.yml`: publica `./dist/local-tv/browser` con `--base-href /local-tv/`.
 
 **Evitar:**
@@ -91,7 +91,7 @@ aspec/
 - `npm start` → Servidor de desarrollo (`ng serve` en `http://localhost:4200`)
 - `npm run build` → Build de producción en `dist/local-tv/browser`
 - `npm run build:prod` → Build de producción con `--base-href /local-tv/` (usado por CI/Pages)
-- `npm run deploy` → Build de producción y copia a `docs/` (**ADVERTENCIA**: ejecuta `rm -rf docs` y borra `docs/technical-discovery/` si no se resguarda)
+- `npm run deploy` → Build de producción y copia a `docs/` preservando `docs/technical-discovery/`
 - `npm run serve:prod` → Sirve `dist/local-tv/browser` en `http://localhost:8080`
 - `npm test` → Suite Karma + Jasmine en modo watch
 - `npx ng test --watch=false --browsers=ChromeHeadless` → Corrida única headless de tests unitarios

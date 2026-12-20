@@ -18,7 +18,8 @@
       "docs/.nojekyll",
       "screenshots/**",
       "package-lock.json",
-      "aspec/changes/**"
+      "aspec/changes/**",
+      ".angular/**"
     ]
   }
 }

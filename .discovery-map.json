@@ -1,17 +1,19 @@
 {
-  "last_updated": "2026-12-20T20:16:41.633Z",
-  "total_files": 95,
+  "last_updated": "2026-12-20T20:26:45.748Z",
+  "total_files": 112,
   "tree_summary": {
+    ".angular": 3,
     ".github": 1,
     ".vscode": 3,
     "aspec": 14,
-    "docs": 5,
+    "docs": 18,
     "public": 2,
     "screenshots": 3,
     "src": 53
   },
   "root_files": [
     ".ancletorc",
+    ".discovery-map.json",
     ".editorconfig",
     ".gitignore",
     ".nojekyll",
