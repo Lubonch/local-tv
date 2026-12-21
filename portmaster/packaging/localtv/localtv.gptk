@@ -1,0 +1,15 @@
+# Fallback keyboard map if launched with gptokeyb (native SDL2 GameController is used by default)
+back = esc
+start = space
+a = enter
+b = esc
+x = space
+y = g
+l1 = pageup
+r1 = pagedown
+l2 = left
+r2 = right
+up = up
+down = down
+left = left
+right = right
