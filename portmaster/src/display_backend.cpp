@@ -73,12 +73,17 @@ bool DisplayBackend::create_gl_context_for_window(SDL_Window* win) {
 }
 
 bool DisplayBackend::init(const AppConfig& config) {
+    const char* video_driver = SDL_GetCurrentVideoDriver();
     const int num_displays = SDL_GetNumVideoDisplays();
+    std::fprintf(stderr, "[display] SDL driver='%s' displays=%d\n",
+                 video_driver ? video_driver : "unknown", num_displays);
     std::vector<Rect> displays;
     for (int i = 0; i < num_displays; ++i) {
         SDL_Rect b{};
         if (SDL_GetDisplayBounds(i, &b) == 0) {
             displays.push_back(Rect{b.x, b.y, b.w, b.h});
+            std::fprintf(stderr, "[display]   #%d bounds=%d,%d %dx%d\n",
+                         i, b.x, b.y, b.w, b.h);
         }
     }
 
@@ -134,12 +139,25 @@ bool DisplayBackend::init(const AppConfig& config) {
         SDL_GL_MakeCurrent(top_window_, gl_context_);
     }
 
-    std::fprintf(stderr, "[display] Active mode=%s (displays=%d, gles=%d)\n",
+    const char* gl_vendor = reinterpret_cast<const char*>(glGetString(GL_VENDOR));
+    const char* gl_renderer = reinterpret_cast<const char*>(glGetString(GL_RENDERER));
+    int top_dw = 0, top_dh = 0;
+    SDL_GL_GetDrawableSize(top_window_, &top_dw, &top_dh);
+    int bot_dw = 0, bot_dh = 0;
+    if (bottom_window_) {
+        SDL_GL_GetDrawableSize(bottom_window_, &bot_dw, &bot_dh);
+    }
+    std::fprintf(stderr,
+                 "[display] Active mode=%s (displays=%d, gles=%d, top_disp=%d %dx%d, bot_disp=%d %dx%d, gl='%s' / '%s')\n",
                  plan_.mode == ResolvedDisplayMode::DualWindow
                      ? "dual"
                      : (plan_.mode == ResolvedDisplayMode::StackedCanvas ? "stacked" : "single"),
                  num_displays,
-                 is_gles_ ? 1 : 0);
+                 is_gles_ ? 1 : 0,
+                 SDL_GetWindowDisplayIndex(top_window_), top_dw, top_dh,
+                 bottom_window_ ? SDL_GetWindowDisplayIndex(bottom_window_) : -1, bot_dw, bot_dh,
+                 gl_vendor ? gl_vendor : "?",
+                 gl_renderer ? gl_renderer : "?");
     return true;
 }
 

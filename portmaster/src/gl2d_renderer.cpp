@@ -238,6 +238,7 @@ void Gl2dRenderer::begin_viewport(int vp_x, int vp_y, int vp_w, int vp_h, int su
     // Convert top-left viewport y to OpenGL bottom-left y
     const int gl_y = surface_h_ - (vp_y_ + vp_h_);
     glViewport(vp_x_, gl_y, vp_w_, vp_h_);
+    glDisable(GL_SCISSOR_TEST);
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
     glEnable(GL_BLEND);
