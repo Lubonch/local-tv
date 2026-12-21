@@ -177,6 +177,8 @@ std::vector<MpvEvent> MpvPlayer::poll_events() {
             }
             case MPV_EVENT_FILE_LOADED: {
                 if (command_acked_ && file_started_) {
+                    std::fprintf(stderr, "[mpv] playback started (gen=%llu)\n",
+                                 static_cast<unsigned long long>(active_generation_));
                     out.push_back(MpvEvent{MpvEventKind::Started, active_generation_, ""});
                 }
                 break;
@@ -204,6 +206,9 @@ std::vector<MpvEvent> MpvPlayer::poll_events() {
                 } else if (ef->reason == MPV_END_FILE_REASON_ERROR) {
                     file_started_ = false;
                     const char* err_str = mpv_error_string(ef->error);
+                    std::fprintf(stderr, "[mpv] playback error (gen=%llu): %s\n",
+                                 static_cast<unsigned long long>(active_generation_),
+                                 err_str ? err_str : "unknown");
                     std::string detail = active_is_stream_
                                              ? "No se pudo conectar al stream"
                                              : (err_str ? std::string(err_str) : "Error de reproducción");

@@ -98,9 +98,20 @@ int main(int argc, char* argv[]) {
         if (SDL_IsGameController(i)) {
             if (auto* ctrl = SDL_GameControllerOpen(i)) {
                 controllers.push_back(ctrl);
+                std::fprintf(stderr, "[input] GameController #%d: '%s'\n",
+                             i, SDL_GameControllerName(ctrl) ? SDL_GameControllerName(ctrl) : "unknown");
             }
         }
     }
+    const int num_touch = SDL_GetNumTouchDevices();
+    std::fprintf(stderr, "[input] controllers=%zu touch_devices=%d\n", controllers.size(), num_touch);
+
+    const char* raw_drv = SDL_GetCurrentVideoDriver();
+    std::string video_drv_lower = raw_drv ? raw_drv : "";
+    for (char& c : video_drv_lower) {
+        if (c >= 'A' && c <= 'Z') c = static_cast<char>(c - 'A' + 'a');
+    }
+    const bool is_kmsdrm = (video_drv_lower == "kmsdrm");
 
     // Discover local folder channels & M3U playlists
     ScanResult scan = scan_channels_directory(config.channels_dir);
@@ -239,6 +250,15 @@ int main(int argc, char* argv[]) {
     };
 
     float analog_left_y = 0.0f;
+
+    // Bottom-window dirty tracking avoids double-VSync stall on DualWindow KMSDRM displays
+    int bottom_dirty_frames = 3;
+    int prev_bot_active_ch = -2;
+    int prev_bot_focus = -2;
+    int prev_bot_scroll = -1;
+    size_t prev_bot_count = 0;
+    std::string prev_bot_title;
+    uint32_t prev_bot_pulse_bucket = 0;
 
     while (running) {
         const uint32_t now_ms = SDL_GetTicks();
@@ -415,9 +435,20 @@ int main(int argc, char* argv[]) {
                 case SDL_FINGERUP: {
                     const bool grid_interactive = display.is_dual_screen() || osd_grid_open;
                     if (!grid_interactive) break;
-                    if (display.plan().mode == ResolvedDisplayMode::DualWindow &&
+                    // On Wayland/X11 multi-window, ignore touches targeting the top video window.
+                    // On KMSDRM (e.g., BananaOS RG DS), SDL_evdev delivers touch with windowID=0 or focused window.
+                    if (!is_kmsdrm &&
+                        display.plan().mode == ResolvedDisplayMode::DualWindow &&
                         ev.tfinger.windowID != 0 &&
                         ev.tfinger.windowID == display.top_window_id()) {
+                        break;
+                    }
+                    // On dual-touch KMSDRM (RG DS: touch 0 = top DSI-2, touch 1 = bottom DSI-1),
+                    // ignore touches on the video panel so only the grid panel controls the grid.
+                    if (is_kmsdrm &&
+                        display.plan().mode == ResolvedDisplayMode::DualWindow &&
+                        SDL_GetNumTouchDevices() >= 2 &&
+                        ev.tfinger.touchId == SDL_GetTouchDevice(config.swap_screens ? 1 : 0)) {
                         break;
                     }
                     const Rect bot_vp = display.current_bottom_viewport();
@@ -563,19 +594,39 @@ int main(int argc, char* argv[]) {
                 }
                 display.swap_top();
 
-                if (display.plan().mode == ResolvedDisplayMode::DualWindow &&
-                    display.make_bottom_current()) {
-                    const Rect bot_vp = display.current_bottom_viewport();
-                    const int bot_surf_h = display.bottom_surface_height();
-                    gl2d.begin_viewport(bot_vp.x, bot_vp.y, bot_vp.w, bot_vp.h, bot_surf_h);
-                    gl2d.clear(Color{0.04f, 0.04f, 0.04f, 1.0f});
-                    last_grid_metrics = ui.render_channel_grid(bot_vp, bot_surf_h, grid_state);
-                    display.swap_bottom();
+                if (display.plan().mode == ResolvedDisplayMode::DualWindow) {
+                    const uint32_t pulse_bucket = now_ms / 250;
+                    if (grid_state.active_channel_index != prev_bot_active_ch ||
+                        grid_state.focused_index != prev_bot_focus ||
+                        grid_state.scroll_offset_px != prev_bot_scroll ||
+                        zapper.channel_count() != prev_bot_count ||
+                        grid_state.active_item_title != prev_bot_title ||
+                        pulse_bucket != prev_bot_pulse_bucket) {
+                        prev_bot_active_ch = grid_state.active_channel_index;
+                        prev_bot_focus = grid_state.focused_index;
+                        prev_bot_scroll = grid_state.scroll_offset_px;
+                        prev_bot_count = zapper.channel_count();
+                        prev_bot_title = grid_state.active_item_title;
+                        prev_bot_pulse_bucket = pulse_bucket;
+                        bottom_dirty_frames = std::max(bottom_dirty_frames, 2);
+                    }
+                    if (bottom_dirty_frames > 0 && display.make_bottom_current()) {
+                        const Rect bot_vp = display.current_bottom_viewport();
+                        const int bot_surf_h = display.bottom_surface_height();
+                        gl2d.begin_viewport(bot_vp.x, bot_vp.y, bot_vp.w, bot_vp.h, bot_surf_h);
+                        gl2d.clear(Color{0.04f, 0.04f, 0.04f, 1.0f});
+                        last_grid_metrics = ui.render_channel_grid(bot_vp, bot_surf_h, grid_state);
+                        display.swap_bottom();
+                        --bottom_dirty_frames;
+                    }
                 }
             }
         }
 
-        SDL_Delay(16);
+        const uint32_t frame_ms = SDL_GetTicks() - now_ms;
+        if (frame_ms < 16) {
+            SDL_Delay(16 - frame_ms);
+        }
     }
 
     weather.stop();
