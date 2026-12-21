@@ -1,0 +1,31 @@
+{
+  "version": 3,
+  "name": "localtv.zip",
+  "items": [
+    "Local TV.sh",
+    "localtv"
+  ],
+  "items_opt": [],
+  "attr": {
+    "title": "Local TV",
+    "porter": [
+      "Lubonch"
+    ],
+    "desc": "Tu canal personal de videos y streams M3U para PortMaster, con zapping por carpetas, logo de canal, reloj/clima offline-first y grilla en pantalla inferior para dispositivos de doble pantalla como Anbernic RG DS (ROCKNIX / Bana Linux).",
+    "desc_md": null,
+    "inst": "Coloca subcarpetas de videos (1 carpeta = 1 canal, con logo.png opcional) y listas .m3u/.m3u8 dentro de ports/localtv/channels/ (o configura otra ruta en ports/localtv/config.ini).",
+    "inst_md": null,
+    "genres": [
+      "other"
+    ],
+    "image": null,
+    "rtr": true,
+    "exp": false,
+    "runtime": null,
+    "reqs": [],
+    "arch": [
+      "aarch64"
+    ],
+    "min_glibc": "2.31"
+  }
+}

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<gameList>
+  <game>
+    <path>./Local TV.sh</path>
+    <name>Local TV</name>
+    <desc>Canal personal de videos locales por carpetas y streams M3U con zapping por gamepad, HUD de reloj/clima y soporte de doble pantalla (grilla en pantalla inferior en RG DS).</desc>
+    <image>./localtv/screenshot.png</image>
+    <developer>Lubonch</developer>
+    <publisher>Lubonch</publisher>
+    <genre>Multimedia</genre>
+  </game>
+</gameList>

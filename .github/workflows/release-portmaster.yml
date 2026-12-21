@@ -1,0 +1,53 @@
+name: Release PortMaster (ARM64)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version label for the PortMaster package (e.g. 1.0.0)'
+        required: false
+        default: 'dev'
+
+permissions:
+  contents: write
+
+jobs:
+  build-portmaster-arm64:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve release version
+        id: meta
+        run: |
+          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${{ github.event.inputs.version || 'dev' }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Build, test, and package ARM64 binary on Debian Bullseye (glibc 2.31)
+        run: |
+          chmod +x portmaster/scripts/build-bullseye-arm64.sh portmaster/scripts/package.sh
+          ./portmaster/scripts/build-bullseye-arm64.sh "${{ steps.meta.outputs.version }}" "${{ github.workspace }}/dist-portmaster"
+
+      - name: Upload PortMaster release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: local-tv-portmaster-${{ steps.meta.outputs.version }}-aarch64
+          path: |
+            dist-portmaster/local-tv-portmaster-*.zip
+            dist-portmaster/local-tv-portmaster-*.zip.sha256
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            dist-portmaster/local-tv-portmaster-*.zip
+            dist-portmaster/local-tv-portmaster-*.zip.sha256
